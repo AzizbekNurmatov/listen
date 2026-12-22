@@ -1,0 +1,299 @@
+import { useEffect, useState } from 'react'
+import { Check, FileText, Pencil, Trash2, X } from 'lucide-react'
+import { formatDateTime, formatDurationMs } from '@shared/utils/format'
+import { SPEAKER_LABEL } from '@shared/types/transcript'
+import type { SessionRecord } from '@shared/types/session'
+import { cn } from '@/lib/utils'
+import { useSessionStore } from '@/stores/useSessionStore'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
+
+function statusVariant(status: SessionRecord['status']) {
+  switch (status) {
+    case 'active':
+      return 'success' as const
+    case 'paused':
+      return 'warning' as const
+    case 'error':
+      return 'danger' as const
+    default:
+      return 'neutral' as const
+  }
+}
+
+export function SessionHistoryView() {
+  const sessions = useSessionStore((s) => s.sessions)
+  const selectedSessionId = useSessionStore((s) => s.selectedSessionId)
+  const selectedDetail = useSessionStore((s) => s.selectedDetail)
+  const loadingDetail = useSessionStore((s) => s.loadingDetail)
+  const selectSession = useSessionStore((s) => s.selectSession)
+  const renameSession = useSessionStore((s) => s.renameSession)
+  const deleteSession = useSessionStore((s) => s.deleteSession)
+
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [titleDraft, setTitleDraft] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState<SessionRecord | null>(null)
+  const [deleting, setDeleting] = useState(false)
+
+  useEffect(() => {
+    if (!selectedSessionId && sessions.length > 0) {
+      void selectSession(sessions[0].id)
+    }
+  }, [sessions, selectedSessionId, selectSession])
+
+  const beginRename = (session: SessionRecord) => {
+    setEditingId(session.id)
+    setTitleDraft(session.title)
+  }
+
+  const commitRename = async () => {
+    if (!editingId) return
+    const trimmed = titleDraft.trim()
+    const targetId = editingId
+    setEditingId(null)
+    if (!trimmed) return
+    await renameSession(targetId, trimmed)
+  }
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
+    try {
+      await deleteSession(deleteTarget.id)
+      setDeleteTarget(null)
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 overflow-hidden">
+      {/* Sessions List */}
+      <aside className="flex w-[300px] shrink-0 flex-col border-r border-border bg-surface/40">
+        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-4">
+          <h1 className="text-[13px] font-semibold tracking-tight">Session History</h1>
+          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+            {sessions.length}
+          </span>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto divide-y divide-border">
+          {sessions.length === 0 ? (
+            <div className="p-6 text-center text-xs text-muted-foreground">
+              No saved sessions yet. Completed sessions appear here automatically.
+            </div>
+          ) : (
+            sessions.map((session) => {
+              const selected = session.id === selectedSessionId
+              const isEditing = editingId === session.id
+
+              return (
+                <div
+                  key={session.id}
+                  onClick={() => {
+                    if (!isEditing) void selectSession(session.id)
+                  }}
+                  className={cn(
+                    'group px-3.5 py-3 transition-colors cursor-pointer',
+                    selected ? 'bg-surface-elevated' : 'hover:bg-surface-hover/70'
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    {isEditing ? (
+                      <div
+                        className="flex flex-1 items-center gap-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Input
+                          autoFocus
+                          value={titleDraft}
+                          onChange={(e) => setTitleDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') void commitRename()
+                            if (e.key === 'Escape') setEditingId(null)
+                          }}
+                          className="h-6 text-xs"
+                        />
+                        <Button size="icon" variant="ghost" onClick={() => void commitRename()}>
+                          <Check className="h-3 w-3 text-success" />
+                        </Button>
+                        <Button size="icon" variant="ghost" onClick={() => setEditingId(null)}>
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <p className="truncate text-xs font-medium text-foreground">
+                        {session.title}
+                      </p>
+                    )}
+
+                    {!isEditing && (
+                      <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                        <button
+                          type="button"
+                          aria-label="Rename session"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            beginRename(session)
+                          }}
+                          className="rounded p-1 text-muted-foreground hover:bg-surface hover:text-foreground cursor-pointer"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Delete session"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setDeleteTarget(session)
+                          }}
+                          className="rounded p-1 text-muted-foreground hover:bg-danger-muted hover:text-danger cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                    <span className="truncate">{formatDateTime(session.startedAt)}</span>
+                    <span className="font-mono tabular-nums shrink-0">
+                      {formatDurationMs(session.durationMs)}
+                    </span>
+                  </div>
+
+                  <div className="mt-2 flex items-center gap-1.5">
+                    <Badge variant={statusVariant(session.status)}>{session.status}</Badge>
+                    {session.mode === 'mock' && <Badge variant="warning">Mock</Badge>}
+                    <span className="ml-auto text-[10px] text-muted-foreground font-mono">
+                      {session.retainTranscripts
+                        ? `${session.transcriptCount} entries`
+                        : 'Not retained'}
+                    </span>
+                  </div>
+                </div>
+              )
+            })
+          )}
+        </div>
+      </aside>
+
+      {/* Session Detail Pane */}
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {!selectedDetail ? (
+          <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+            <FileText className="h-6 w-6 text-muted-foreground/60 mb-2" />
+            <p className="text-xs font-medium text-foreground">
+              {loadingDetail ? 'Loading session…' : 'Select a session to inspect its transcript'}
+            </p>
+          </div>
+        ) : (
+          <>
+            <header className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface/60 px-5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <h2 className="truncate text-[13px] font-semibold">
+                  {selectedDetail.session.title}
+                </h2>
+                <Badge variant={statusVariant(selectedDetail.session.status)}>
+                  {selectedDetail.session.status}
+                </Badge>
+                {selectedDetail.session.mode === 'mock' && <Badge variant="warning">Mock</Badge>}
+              </div>
+              <div className="flex shrink-0 items-center gap-3 text-[11px] text-muted-foreground">
+                <span>{formatDateTime(selectedDetail.session.startedAt)}</span>
+                <span className="font-mono tabular-nums">
+                  {formatDurationMs(selectedDetail.session.durationMs)}
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => beginRename(selectedDetail.session)}
+                >
+                  <Pencil className="h-3 w-3" />
+                  Rename
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={() => setDeleteTarget(selectedDetail.session)}
+                >
+                  <Trash2 className="h-3 w-3" />
+                  Delete
+                </Button>
+              </div>
+            </header>
+
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+              {selectedDetail.transcripts.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center text-center max-w-sm mx-auto">
+                  <p className="text-xs font-medium text-foreground">No transcript saved</p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {selectedDetail.session.retainTranscripts
+                      ? 'This session did not record any finalized transcript entries.'
+                      : 'Transcript retention was disabled for this session.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="mx-auto max-w-3xl space-y-2.5">
+                  {selectedDetail.transcripts.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className={cn(
+                        'rounded-md border border-border/70 bg-surface/60 px-3.5 py-2.5',
+                        entry.isUtteranceEnd && 'mb-3.5 border-border-strong'
+                      )}
+                    >
+                      <div className="mb-1 flex items-center gap-2">
+                        <Badge variant={entry.source === 'microphone' ? 'accent' : 'neutral'}>
+                          {SPEAKER_LABEL[entry.speaker]}
+                        </Badge>
+                        <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                          {formatDurationMs(entry.startTimeMs)}
+                        </span>
+                        {entry.isUtteranceEnd && (
+                          <span className="ml-auto text-[10px] text-muted-foreground/60">
+                            turn end
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[13px] leading-relaxed text-foreground">{entry.text}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </section>
+
+      <Dialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Delete session?</DialogTitle>
+            <DialogDescription>
+              This permanently removes &ldquo;{deleteTarget?.title}&rdquo; and all associated
+              transcript entries from your local database.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleting}>
+              Cancel
+            </Button>
+            <Button variant="dangerSolid" onClick={() => void confirmDelete()} disabled={deleting}>
+              {deleting ? 'Deleting…' : 'Delete Session'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}

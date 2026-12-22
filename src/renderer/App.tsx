@@ -1,42 +1,83 @@
-import { useEffect, useState } from 'react'
-import { APP_NAME } from '@shared/constants/app'
-import type { AppInfo } from '../preload/types'
+import { useEffect } from 'react'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { AppShell } from '@/components/layout/AppShell'
+import { LiveSessionView } from '@/features/sessions/LiveSessionView'
+import { SessionHistoryView } from '@/features/sessions/SessionHistoryView'
+import { SettingsView } from '@/features/settings/SettingsView'
+import { useAppStore } from '@/stores/useAppStore'
+import { useSettingsStore } from '@/stores/useSettingsStore'
+import { useSessionStore } from '@/stores/useSessionStore'
+import { useTranscriptStore } from '@/stores/useTranscriptStore'
 
 export function App() {
-  const [info, setInfo] = useState<AppInfo | null>(null)
+  const activeView = useAppStore((s) => s.activeView)
+  const loadRuntimeInfo = useAppStore((s) => s.loadRuntimeInfo)
+  const appearance = useSettingsStore((s) => s.settings.appearance)
+  const loadSettings = useSettingsStore((s) => s.load)
+  const applyExternalSettings = useSettingsStore((s) => s.applyExternalSettings)
+  const loadSessions = useSessionStore((s) => s.loadInitial)
+  const applyActiveState = useSessionStore((s) => s.applyActiveState)
+  const applySessionsList = useSessionStore((s) => s.applySessionsList)
+  const applyTranscriptEvent = useTranscriptStore((s) => s.applyEvent)
+  const applyStatuses = useTranscriptStore((s) => s.applyStatuses)
+  const loadStatuses = useTranscriptStore((s) => s.loadStatuses)
 
+  // Initial hydration + IPC event subscriptions
   useEffect(() => {
-    void window.cue.getAppInfo().then(setInfo)
-  }, [])
+    void Promise.all([loadRuntimeInfo(), loadSettings(), loadSessions(), loadStatuses()])
+
+    const unsubscribers = [
+      window.cue.events.onSessionState(applyActiveState),
+      window.cue.events.onSessionsListUpdated(applySessionsList),
+      window.cue.events.onSettingsUpdated(applyExternalSettings),
+      window.cue.events.onTranscript(applyTranscriptEvent),
+      window.cue.events.onTranscriptionStatus(applyStatuses)
+    ]
+
+    return () => {
+      for (const unsub of unsubscribers) {
+        unsub()
+      }
+    }
+  }, [
+    loadRuntimeInfo,
+    loadSettings,
+    loadSessions,
+    loadStatuses,
+    applyActiveState,
+    applySessionsList,
+    applyExternalSettings,
+    applyTranscriptEvent,
+    applyStatuses
+  ])
+
+  // Apply theme class to document root
+  useEffect(() => {
+    const root = document.documentElement
+    const apply = (isDark: boolean) => {
+      root.classList.toggle('dark', isDark)
+      root.classList.toggle('light', !isDark)
+    }
+
+    if (appearance === 'system') {
+      const media = window.matchMedia('(prefers-color-scheme: dark)')
+      apply(media.matches)
+      const listener = (event: MediaQueryListEvent) => apply(event.matches)
+      media.addEventListener('change', listener)
+      return () => media.removeEventListener('change', listener)
+    }
+
+    apply(appearance === 'dark')
+    return undefined
+  }, [appearance])
 
   return (
-    <div className="flex h-full flex-col bg-background text-foreground">
-      <header className="titlebar-drag flex h-[38px] shrink-0 items-center border-b border-border bg-surface px-4">
-        <span className="text-[13px] font-semibold tracking-tight">{APP_NAME}</span>
-      </header>
-      <main className="flex flex-1 items-center justify-center p-8">
-        <div className="max-w-sm border border-border bg-surface p-5">
-          <h1 className="text-sm font-medium">{APP_NAME} desktop foundation ready</h1>
-          {info ? (
-            <dl className="mt-3 space-y-1 text-xs text-muted-foreground font-mono">
-              <div className="flex justify-between gap-4">
-                <dt>Electron</dt>
-                <dd>{info.electronVersion}</dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt>Node</dt>
-                <dd>{info.nodeVersion}</dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt>node:sqlite</dt>
-                <dd>{info.sqliteAvailable ? 'available' : 'unavailable'}</dd>
-              </div>
-            </dl>
-          ) : (
-            <p className="mt-2 text-xs text-muted-foreground">Loading runtime status…</p>
-          )}
-        </div>
-      </main>
-    </div>
+    <TooltipProvider delayDuration={300}>
+      <AppShell>
+        {activeView === 'live' && <LiveSessionView />}
+        {activeView === 'history' && <SessionHistoryView />}
+        {activeView === 'settings' && <SettingsView />}
+      </AppShell>
+    </TooltipProvider>
   )
 }

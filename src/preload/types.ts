@@ -1,14 +1,77 @@
-export interface AppInfo {
-  name: string
-  version: string
-  platform: string
-  electronVersion: string
-  nodeVersion: string
-  sqliteAvailable: boolean
-}
+import type { CaptureCommand } from '../shared/constants/ipc'
+import type { AudioChunkPayload } from '../shared/types/audio'
+import type {
+  ActiveSessionState,
+  SessionDetailResponse,
+  SessionRecord,
+  StartSessionRequest
+} from '../shared/types/session'
+import type {
+  AppRuntimeInfo,
+  AppSettings,
+  ConnectionTestResult,
+  CredentialStatus,
+  SystemAudioSource
+} from '../shared/types/settings'
+import type {
+  AudioSource,
+  SourceTranscriptionStatus,
+  TranscriptEvent
+} from '../shared/types/transcript'
+
+export type Unsubscribe = () => void
 
 export interface CueBridge {
-  getAppInfo: () => Promise<AppInfo>
+  getAppInfo: () => Promise<AppRuntimeInfo>
+
+  settings: {
+    get: () => Promise<AppSettings>
+    update: (partial: Partial<AppSettings>) => Promise<AppSettings>
+  }
+
+  credentials: {
+    getStatus: () => Promise<CredentialStatus>
+    setApiKey: (apiKey: string) => Promise<CredentialStatus>
+    deleteApiKey: () => Promise<CredentialStatus>
+    testConnection: () => Promise<ConnectionTestResult>
+  }
+
+  sessions: {
+    getActive: () => Promise<ActiveSessionState>
+    start: (request: StartSessionRequest) => Promise<ActiveSessionState>
+    pause: () => Promise<ActiveSessionState>
+    resume: () => Promise<ActiveSessionState>
+    end: () => Promise<ActiveSessionState>
+    rename: (sessionId: string, title: string) => Promise<SessionRecord | null>
+    list: () => Promise<SessionRecord[]>
+    getDetail: (sessionId: string) => Promise<SessionDetailResponse | null>
+    delete: (sessionId: string) => Promise<boolean>
+  }
+
+  audio: {
+    listSystemSources: () => Promise<SystemAudioSource[]>
+    selectSystemSource: (sourceId: string | null) => Promise<boolean>
+    sendChunk: (payload: AudioChunkPayload) => void
+    reportSourceError: (payload: {
+      sessionId: string | null
+      source: AudioSource
+      error: string
+      code: string
+    }) => void
+  }
+
+  transcription: {
+    getStatus: () => Promise<SourceTranscriptionStatus[]>
+  }
+
+  events: {
+    onSessionState: (listener: (state: ActiveSessionState) => void) => Unsubscribe
+    onSessionsListUpdated: (listener: (sessions: SessionRecord[]) => void) => Unsubscribe
+    onSettingsUpdated: (listener: (settings: AppSettings) => void) => Unsubscribe
+    onTranscript: (listener: (event: TranscriptEvent) => void) => Unsubscribe
+    onTranscriptionStatus: (listener: (statuses: SourceTranscriptionStatus[]) => void) => Unsubscribe
+    onCaptureCommand: (listener: (command: CaptureCommand) => void) => Unsubscribe
+  }
 }
 
 declare global {

@@ -1,20 +1,23 @@
 import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
-import { app, BrowserWindow, ipcMain } from 'electron'
-import { APP_ID, APP_NAME, APP_VERSION, WINDOW_DEFAULTS } from '@shared/constants/app'
-import type { AppInfo } from '../preload/types'
+import { app, BrowserWindow, safeStorage } from 'electron'
+import { APP_ID, APP_NAME, WINDOW_DEFAULTS } from '@shared/constants/app'
+import { IPC_CHANNELS } from '@shared/constants/ipc'
+import { registerIpcHandlers } from './ipc/registerIpcHandlers'
+import { TranscriptEventBus } from './services/events/transcriptEventBus'
+import { SessionManager } from './services/sessions/sessionManager'
+import { CredentialStore } from './services/settings/credentialStore'
+import { SettingsService } from './services/settings/settingsService'
+import { CueDatabase } from './services/storage/database'
 
 let mainWindow: BrowserWindow | null = null
+let database: CueDatabase | null = null
+let sessionManager: SessionManager | null = null
+let eventBus: TranscriptEventBus | null = null
+let isQuitting = false
 
-function checkSqliteAvailable(): boolean {
-  try {
-    const db = new DatabaseSync(':memory:')
-    db.exec('SELECT 1')
-    db.close()
-    return true
-  } catch (error) {
-    console.error('[sqlite] Failed to initialize node:sqlite:', error)
-    return false
+function sendToRenderer(channel: string, payload: unknown): void {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send(channel, payload)
   }
 }
 
@@ -68,16 +71,36 @@ function createWindow(): BrowserWindow {
 app.setAppUserModelId(APP_ID)
 
 app.whenReady().then(() => {
-  const sqliteAvailable = checkSqliteAvailable()
+  const userDataDir = app.getPath('userData')
+  const dbPath = join(userDataDir, 'cue.db')
 
-  ipcMain.handle('app:get-info', (): AppInfo => ({
-    name: APP_NAME,
-    version: APP_VERSION,
-    platform: process.platform,
-    electronVersion: process.versions.electron,
-    nodeVersion: process.versions.node,
+  try {
+    database = new CueDatabase(dbPath)
+    database.recoverInterruptedSessions()
+  } catch (error) {
+    console.error('[sqlite] Failed to initialize CueDatabase:', error)
+    throw error
+  }
+  const sqliteAvailable = true
+
+  const settingsService = new SettingsService(database)
+  const credentialStore = new CredentialStore(userDataDir, safeStorage)
+  eventBus = new TranscriptEventBus()
+
+  sessionManager = new SessionManager(database, settingsService, eventBus, {
+    onStateChange: (state) => sendToRenderer(IPC_CHANNELS.EVENT_SESSION_STATE, state),
+    onSessionsListChange: (sessions) =>
+      sendToRenderer(IPC_CHANNELS.EVENT_SESSIONS_LIST_UPDATED, sessions),
+    onCaptureCommand: (command) => sendToRenderer(IPC_CHANNELS.EVENT_CAPTURE_COMMAND, command)
+  })
+
+  registerIpcHandlers({
+    getMainWindow: () => mainWindow,
+    settingsService,
+    credentialStore,
+    sessionManager,
     sqliteAvailable
-  }))
+  })
 
   mainWindow = createWindow()
 
@@ -86,6 +109,23 @@ app.whenReady().then(() => {
       mainWindow = createWindow()
     }
   })
+})
+
+app.on('before-quit', (event) => {
+  if (isQuitting) return
+  event.preventDefault()
+  isQuitting = true
+
+  void (async () => {
+    try {
+      await sessionManager?.handleAppQuit()
+    } finally {
+      eventBus?.removeAllListeners()
+      database?.close()
+      database = null
+      app.quit()
+    }
+  })()
 })
 
 app.on('window-all-closed', () => {

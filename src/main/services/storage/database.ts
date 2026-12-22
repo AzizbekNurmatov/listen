@@ -1,0 +1,316 @@
+import { mkdirSync } from 'node:fs'
+import { dirname } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { DEFAULT_APP_SETTINGS } from '@shared/constants/transcription'
+import type { AppSettings } from '@shared/types/settings'
+import type { SessionMode, SessionRecord, SessionStatus } from '@shared/types/session'
+import type { AudioSource, SpeakerRole, TranscriptEntry } from '@shared/types/transcript'
+
+interface SessionRow {
+  id: string
+  title: string
+  status: string
+  mode: string
+  started_at: string
+  ended_at: string | null
+  duration_ms: number
+  retain_transcripts: number
+  error_message: string | null
+  transcript_count: number
+}
+
+interface TranscriptRow {
+  id: string
+  session_id: string
+  source: string
+  speaker: string
+  text: string
+  start_time_ms: number
+  end_time_ms: number
+  is_final: number
+  is_utterance_end: number
+  created_at: string
+}
+
+export interface CreateSessionInput {
+  id: string
+  title: string
+  status: SessionStatus
+  mode: SessionMode
+  startedAt: string
+  retainTranscripts: boolean
+}
+
+export interface UpdateSessionInput {
+  id: string
+  title?: string
+  status?: SessionStatus
+  endedAt?: string | null
+  durationMs?: number
+  errorMessage?: string | null
+}
+
+function mapSessionRow(row: SessionRow): SessionRecord {
+  return {
+    id: row.id,
+    title: row.title,
+    status: row.status as SessionStatus,
+    mode: row.mode as SessionMode,
+    startedAt: row.started_at,
+    endedAt: row.ended_at,
+    durationMs: row.duration_ms,
+    retainTranscripts: row.retain_transcripts === 1,
+    transcriptCount: Number(row.transcript_count ?? 0),
+    errorMessage: row.error_message
+  }
+}
+
+function mapTranscriptRow(row: TranscriptRow): TranscriptEntry {
+  return {
+    id: row.id,
+    sessionId: row.session_id,
+    source: row.source as AudioSource,
+    speaker: row.speaker as SpeakerRole,
+    text: row.text,
+    startTimeMs: row.start_time_ms,
+    endTimeMs: row.end_time_ms,
+    isFinal: row.is_final === 1,
+    isUtteranceEnd: row.is_utterance_end === 1,
+    createdAt: row.created_at
+  }
+}
+
+export class CueDatabase {
+  private readonly db: DatabaseSync
+  public readonly path: string
+
+  constructor(databasePath: string) {
+    this.path = databasePath
+    if (databasePath !== ':memory:') {
+      mkdirSync(dirname(databasePath), { recursive: true })
+    }
+    this.db = new DatabaseSync(databasePath)
+    this.init()
+  }
+
+  private init(): void {
+    this.db.exec('PRAGMA foreign_keys = ON;')
+    if (this.path !== ':memory:') {
+      this.db.exec('PRAGMA journal_mode = WAL;')
+    }
+
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS sessions (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        status TEXT NOT NULL,
+        mode TEXT NOT NULL DEFAULT 'live',
+        started_at TEXT NOT NULL,
+        ended_at TEXT,
+        duration_ms INTEGER NOT NULL DEFAULT 0,
+        retain_transcripts INTEGER NOT NULL DEFAULT 1,
+        error_message TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS transcript_entries (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        source TEXT NOT NULL,
+        speaker TEXT NOT NULL,
+        text TEXT NOT NULL,
+        start_time_ms INTEGER NOT NULL,
+        end_time_ms INTEGER NOT NULL,
+        is_final INTEGER NOT NULL DEFAULT 1,
+        is_utterance_end INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_transcript_session_time
+        ON transcript_entries (session_id, start_time_ms, created_at);
+
+      CREATE INDEX IF NOT EXISTS idx_sessions_started_at
+        ON sessions (started_at DESC);
+    `)
+  }
+
+  getSettings(): AppSettings {
+    const stmt = this.db.prepare('SELECT key, value FROM settings')
+    const rows = stmt.all() as Array<{ key: string; value: string }>
+    const stored: Partial<Record<keyof AppSettings, unknown>> = {}
+
+    for (const row of rows) {
+      if (row.key in DEFAULT_APP_SETTINGS) {
+        try {
+          stored[row.key as keyof AppSettings] = JSON.parse(row.value)
+        } catch {
+          // Ignore malformed value and fall back to default.
+        }
+      }
+    }
+
+    return {
+      ...DEFAULT_APP_SETTINGS,
+      ...(stored as Partial<AppSettings>)
+    }
+  }
+
+  saveSettings(partial: Partial<AppSettings>): AppSettings {
+    const now = new Date().toISOString()
+    const upsert = this.db.prepare(`
+      INSERT INTO settings (key, value, updated_at)
+      VALUES (?, ?, ?)
+      ON CONFLICT(key) DO UPDATE SET
+        value = excluded.value,
+        updated_at = excluded.updated_at
+    `)
+
+    this.db.exec('BEGIN')
+    try {
+      for (const [key, value] of Object.entries(partial)) {
+        if (value === undefined || !(key in DEFAULT_APP_SETTINGS)) continue
+        upsert.run(key, JSON.stringify(value), now)
+      }
+      this.db.exec('COMMIT')
+    } catch (error) {
+      this.db.exec('ROLLBACK')
+      throw error
+    }
+
+    return this.getSettings()
+  }
+
+  createSession(input: CreateSessionInput): SessionRecord {
+    const stmt = this.db.prepare(`
+      INSERT INTO sessions (id, title, status, mode, started_at, ended_at, duration_ms, retain_transcripts, error_message)
+      VALUES (?, ?, ?, ?, ?, NULL, 0, ?, NULL)
+    `)
+    stmt.run(
+      input.id,
+      input.title,
+      input.status,
+      input.mode,
+      input.startedAt,
+      input.retainTranscripts ? 1 : 0
+    )
+    const created = this.getSession(input.id)
+    if (!created) {
+      throw new Error(`Failed to read created session ${input.id}`)
+    }
+    return created
+  }
+
+  updateSession(input: UpdateSessionInput): SessionRecord | null {
+    const existing = this.getSession(input.id)
+    if (!existing) return null
+
+    const nextTitle = input.title ?? existing.title
+    const nextStatus = input.status ?? existing.status
+    const nextEndedAt = input.endedAt !== undefined ? input.endedAt : existing.endedAt
+    const nextDurationMs = input.durationMs ?? existing.durationMs
+    const nextError =
+      input.errorMessage !== undefined ? input.errorMessage : existing.errorMessage
+
+    const stmt = this.db.prepare(`
+      UPDATE sessions
+      SET title = ?, status = ?, ended_at = ?, duration_ms = ?, error_message = ?
+      WHERE id = ?
+    `)
+    stmt.run(nextTitle, nextStatus, nextEndedAt, nextDurationMs, nextError, input.id)
+    return this.getSession(input.id)
+  }
+
+  getSession(sessionId: string): SessionRecord | null {
+    const stmt = this.db.prepare(`
+      SELECT
+        s.*,
+        (SELECT COUNT(*) FROM transcript_entries t WHERE t.session_id = s.id) AS transcript_count
+      FROM sessions s
+      WHERE s.id = ?
+    `)
+    const row = stmt.get(sessionId) as unknown as SessionRow | undefined
+    return row ? mapSessionRow(row) : null
+  }
+
+  listSessions(): SessionRecord[] {
+    const stmt = this.db.prepare(`
+      SELECT
+        s.*,
+        (SELECT COUNT(*) FROM transcript_entries t WHERE t.session_id = s.id) AS transcript_count
+      FROM sessions s
+      ORDER BY s.started_at DESC
+    `)
+    const rows = stmt.all() as unknown as SessionRow[]
+    return rows.map(mapSessionRow)
+  }
+
+  renameSession(sessionId: string, title: string): SessionRecord | null {
+    return this.updateSession({ id: sessionId, title })
+  }
+
+  deleteSession(sessionId: string): boolean {
+    const stmt = this.db.prepare('DELETE FROM sessions WHERE id = ?')
+    const result = stmt.run(sessionId)
+    return Number(result.changes) > 0
+  }
+
+  insertTranscriptEntry(entry: TranscriptEntry): void {
+    const stmt = this.db.prepare(`
+      INSERT OR REPLACE INTO transcript_entries (
+        id, session_id, source, speaker, text, start_time_ms, end_time_ms, is_final, is_utterance_end, created_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `)
+    stmt.run(
+      entry.id,
+      entry.sessionId,
+      entry.source,
+      entry.speaker,
+      entry.text,
+      entry.startTimeMs,
+      entry.endTimeMs,
+      entry.isFinal ? 1 : 0,
+      entry.isUtteranceEnd ? 1 : 0,
+      entry.createdAt
+    )
+  }
+
+  markEntryUtteranceEnd(entryId: string): boolean {
+    const stmt = this.db.prepare('UPDATE transcript_entries SET is_utterance_end = 1 WHERE id = ?')
+    const result = stmt.run(entryId)
+    return Number(result.changes) > 0
+  }
+
+  getSessionTranscripts(sessionId: string): TranscriptEntry[] {
+    const stmt = this.db.prepare(`
+      SELECT * FROM transcript_entries
+      WHERE session_id = ?
+      ORDER BY start_time_ms ASC, created_at ASC
+    `)
+    const rows = stmt.all(sessionId) as unknown as TranscriptRow[]
+    return rows.map(mapTranscriptRow)
+  }
+
+  recoverInterruptedSessions(): number {
+    const now = new Date().toISOString()
+    const stmt = this.db.prepare(`
+      UPDATE sessions
+      SET status = 'completed',
+          ended_at = COALESCE(ended_at, ?),
+          error_message = COALESCE(error_message, 'Session ended when application closed')
+      WHERE status IN ('starting', 'active', 'paused', 'ending')
+    `)
+    const result = stmt.run(now)
+    return Number(result.changes)
+  }
+
+  close(): void {
+    this.db.close()
+  }
+}
