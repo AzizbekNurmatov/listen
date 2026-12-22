@@ -71,6 +71,7 @@ export class TranscriptionManager implements SessionTranscriptionHooks {
   private activeSessionId: string | null = null
   private retainTranscripts = true
   private activeMode: SessionMode = 'live'
+  private lifecycleSeq = 0
 
   constructor(
     db: CueDatabase,
@@ -208,6 +209,7 @@ export class TranscriptionManager implements SessionTranscriptionHooks {
     if (params.enableMicrophone) sourcesToOpen.push('microphone')
     if (params.enableSystemAudio) sourcesToOpen.push('system')
 
+    const seq = this.lifecycleSeq
     const results = await Promise.allSettled(
       sourcesToOpen.map(async (source) => {
         const stream = new DeepgramStream({
@@ -226,6 +228,11 @@ export class TranscriptionManager implements SessionTranscriptionHooks {
       })
     )
 
+    if (seq !== this.lifecycleSeq) {
+      await this.closeAllStreams(false)
+      return
+    }
+
     // Allow degraded single-source operation: fail session startup only if ALL requested sources fail.
     const allFailed = results.every((res) => res.status === 'rejected')
     if (allFailed && results.length > 0) {
@@ -237,6 +244,7 @@ export class TranscriptionManager implements SessionTranscriptionHooks {
   }
 
   private async closeAllStreams(graceful: boolean): Promise<void> {
+    this.lifecycleSeq++
     if (this.mockProvider) {
       this.mockProvider.stop()
       this.mockProvider = null

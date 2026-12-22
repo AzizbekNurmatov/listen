@@ -14,6 +14,7 @@ class DualAudioCaptureManager {
   private readonly sendQueues: Record<AudioSource, BoundedAudioChunkQueue<AudioChunkPayload>>
   private activeSessionId: string | null = null
   private mode: 'idle' | 'diagnostics' | 'session' = 'idle'
+  private captureSeq = 0
 
   constructor() {
     this.sendQueues = {
@@ -76,7 +77,10 @@ class DualAudioCaptureManager {
     selectedMicrophoneId: string | null
     selectedSystemSourceId: string | null
   }): Promise<void> {
-    await this.stopAll()
+    const seq = ++this.captureSeq
+    await this.stopAll(false)
+    if (seq !== this.captureSeq) return
+
     this.mode = 'session'
     this.activeSessionId = options.sessionId
     useAudioStore.getState().setCaptureMode('session')
@@ -109,6 +113,10 @@ class DualAudioCaptureManager {
     if (this.mode === 'session') {
       throw new Error('Cannot start audio diagnostics test while a live session is active.')
     }
+
+    const seq = ++this.captureSeq
+    await this.stopAll(false)
+    if (seq !== this.captureSeq) return
 
     this.mode = 'diagnostics'
     this.activeSessionId = null
@@ -143,7 +151,10 @@ class DualAudioCaptureManager {
     }
   }
 
-  async stopAll(): Promise<void> {
+  async stopAll(bumpSeq = true): Promise<void> {
+    if (bumpSeq) {
+      this.captureSeq++
+    }
     this.sendQueues.microphone.clear()
     this.sendQueues.system.clear()
     this.activeSessionId = null
