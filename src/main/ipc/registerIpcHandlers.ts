@@ -20,6 +20,7 @@ export interface IpcDependencies {
   credentialStore: CredentialStore
   sessionManager: SessionManager
   sqliteAvailable: boolean
+  onSystemSourceChanged?: (sourceId: string | null) => void
   testDeepgramConnection?: (apiKey: string) => Promise<ConnectionTestResult>
   getTranscriptionStatuses?: () => SourceTranscriptionStatus[]
 }
@@ -45,6 +46,9 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   ipcMain.handle(IPC_CHANNELS.SETTINGS_UPDATE, (_event, rawPartial: unknown) => {
     const parsed = settingsUpdateSchema.parse(rawPartial)
     const updated = settingsService.updateSettings(parsed)
+    if (parsed.selectedSystemSourceId !== undefined) {
+      deps.onSystemSourceChanged?.(updated.selectedSystemSourceId)
+    }
     const win = deps.getMainWindow()
     if (win && !win.isDestroyed()) {
       win.webContents.send(IPC_CHANNELS.EVENT_SETTINGS_UPDATED, updated)

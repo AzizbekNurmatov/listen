@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { AudioDiagnosticsPanel } from '@/features/audio/AudioDiagnosticsPanel'
 
 export function SettingsView() {
   const settingsTab = useAppStore((s) => s.settingsTab)
@@ -275,11 +276,9 @@ export function SettingsView() {
               </div>
             </TabsContent>
 
-            {/* Audio & Diagnostics (upgraded in Commit 3) */}
+            {/* Audio & Diagnostics */}
             <TabsContent value="audio">
-              <div className="rounded-lg border border-border bg-surface p-5 text-xs text-muted-foreground">
-                Audio capture device selection and live diagnostics panel are being enabled.
-              </div>
+              <AudioDiagnosticsPanel />
             </TabsContent>
 
             {/* Sessions & Storage */}

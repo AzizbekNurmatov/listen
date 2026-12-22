@@ -3,7 +3,7 @@ import type { AudioSource } from './transcript'
 export interface AudioChunkPayload {
   sessionId: string
   source: AudioSource
-  pcm: ArrayBuffer
+  pcm: Uint8Array | ArrayBuffer
   sampleRate: number
   channels: number
   timestampMs: number

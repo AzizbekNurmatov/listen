@@ -3,6 +3,7 @@ import { app, BrowserWindow, safeStorage } from 'electron'
 import { APP_ID, APP_NAME, WINDOW_DEFAULTS } from '@shared/constants/app'
 import { IPC_CHANNELS } from '@shared/constants/ipc'
 import { registerIpcHandlers } from './ipc/registerIpcHandlers'
+import { SystemAudioService } from './services/audio/systemAudioService'
 import { TranscriptEventBus } from './services/events/transcriptEventBus'
 import { SessionManager } from './services/sessions/sessionManager'
 import { CredentialStore } from './services/settings/credentialStore'
@@ -85,6 +86,11 @@ app.whenReady().then(() => {
 
   const settingsService = new SettingsService(database)
   const credentialStore = new CredentialStore(userDataDir, safeStorage)
+  const systemAudioService = new SystemAudioService(
+    settingsService.getSettings().selectedSystemSourceId
+  )
+  systemAudioService.installDisplayMediaHandler()
+  systemAudioService.registerIpcHandlers()
   eventBus = new TranscriptEventBus()
 
   sessionManager = new SessionManager(database, settingsService, eventBus, {
@@ -99,7 +105,8 @@ app.whenReady().then(() => {
     settingsService,
     credentialStore,
     sessionManager,
-    sqliteAvailable
+    sqliteAvailable,
+    onSystemSourceChanged: (sourceId) => systemAudioService.selectSource(sourceId)
   })
 
   mainWindow = createWindow()

@@ -51,7 +51,10 @@ export const selectSystemSourceSchema = z.object({
 export const audioChunkSchema = z.object({
   sessionId: z.string().uuid(),
   source: audioSourceSchema,
-  pcm: z.instanceof(ArrayBuffer),
+  pcm: z.custom<Uint8Array | ArrayBuffer>(
+    (value) => value instanceof Uint8Array || value instanceof ArrayBuffer,
+    'PCM payload must be a Uint8Array or ArrayBuffer'
+  ),
   sampleRate: z.number().int().positive(),
   channels: z.number().int().positive(),
   timestampMs: z.number().nonnegative()

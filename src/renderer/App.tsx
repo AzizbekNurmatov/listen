@@ -4,6 +4,7 @@ import { AppShell } from '@/components/layout/AppShell'
 import { LiveSessionView } from '@/features/sessions/LiveSessionView'
 import { SessionHistoryView } from '@/features/sessions/SessionHistoryView'
 import { SettingsView } from '@/features/settings/SettingsView'
+import { dualAudioCaptureManager } from '@/features/audio/dualAudioCaptureManager'
 import { useAppStore } from '@/stores/useAppStore'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 import { useSessionStore } from '@/stores/useSessionStore'
@@ -31,10 +32,30 @@ export function App() {
       window.cue.events.onSessionsListUpdated(applySessionsList),
       window.cue.events.onSettingsUpdated(applyExternalSettings),
       window.cue.events.onTranscript(applyTranscriptEvent),
-      window.cue.events.onTranscriptionStatus(applyStatuses)
+      window.cue.events.onTranscriptionStatus(applyStatuses),
+      window.cue.events.onCaptureCommand((command) => {
+        if (command.action === 'start') {
+          void dualAudioCaptureManager.startSessionCapture({
+            sessionId: command.sessionId,
+            enableMicrophone: command.enableMicrophone,
+            enableSystemAudio: command.enableSystemAudio,
+            selectedMicrophoneId: command.selectedMicrophoneId,
+            selectedSystemSourceId: command.selectedSystemSourceId
+          })
+        } else {
+          void dualAudioCaptureManager.stopAll()
+        }
+      })
     ]
 
+    const handleBeforeUnload = () => {
+      void dualAudioCaptureManager.stopAll()
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
+
     return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload)
+      void dualAudioCaptureManager.stopAll()
       for (const unsub of unsubscribers) {
         unsub()
       }
