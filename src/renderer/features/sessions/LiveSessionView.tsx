@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   Activity,
+  AlertTriangle,
   ChevronDown,
   ChevronUp,
   CircleStop,
@@ -11,7 +12,6 @@ import {
   Pause,
   Pencil,
   Play,
-  Radio,
   Sparkles,
   Wifi,
   AlertCircle
@@ -28,6 +28,7 @@ import { useAudioStore } from '@/stores/useAudioStore'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { LiveTranscriptPanel } from '@/features/transcript/LiveTranscriptPanel'
 import { StartSessionDialog } from './StartSessionDialog'
 
 function sessionStatusBadge(status: SessionStatus) {
@@ -89,8 +90,6 @@ export function LiveSessionView() {
   const settings = useSettingsStore((s) => s.settings)
   const credentialStatus = useSettingsStore((s) => s.credentialStatus)
 
-  const entries = useTranscriptStore((s) => s.entries)
-  const interims = useTranscriptStore((s) => s.interims)
   const transcriptionStatuses = useTranscriptStore((s) => s.statuses)
   const audioSnapshots = useAudioStore((s) => s.snapshots)
 
@@ -136,7 +135,6 @@ export function LiveSessionView() {
     activeSession.status === 'error'
   const isActive = activeSession.status === 'active'
   const isPaused = activeSession.status === 'paused'
-  const isBusy = activeSession.status === 'starting' || activeSession.status === 'ending'
 
   const micStatus = audioSnapshots.microphone
   const sysStatus = audioSnapshots.system
@@ -145,19 +143,41 @@ export function LiveSessionView() {
 
   const anyTxConnected = micTx.state === 'connected' || sysTx.state === 'connected'
   const anyTxError = micTx.state === 'error' || sysTx.state === 'error'
+  const anyTxReconnecting = micTx.state === 'reconnecting' || sysTx.state === 'reconnecting'
   const deepgramLabel = settings.mockTranscriptionMode
     ? 'Mock Mode'
-    : anyTxConnected
-      ? 'Connected'
-      : anyTxError
-        ? 'Error'
-        : micTx.state === 'connecting' || sysTx.state === 'connecting'
-          ? 'Connecting'
-          : micTx.state === 'reconnecting' || sysTx.state === 'reconnecting'
-            ? 'Reconnecting'
-            : credentialStatus.hasApiKey
-              ? 'Ready'
-              : 'No API Key'
+    : anyTxConnected && anyTxError
+      ? 'Degraded'
+      : anyTxConnected
+        ? 'Connected'
+        : anyTxReconnecting
+          ? 'Reconnecting'
+          : anyTxError
+            ? 'Error'
+            : micTx.state === 'connecting' || sysTx.state === 'connecting'
+              ? 'Connecting'
+              : credentialStatus.hasApiKey
+                ? 'Ready'
+                : 'No API Key'
+
+  const sourceWarnings: string[] = []
+  if (isActive || activeSession.status === 'starting') {
+    if (micTx.error && micTx.state !== 'connected') {
+      sourceWarnings.push(`Microphone: ${micTx.error}`)
+    } else if (micStatus.error && micStatus.status !== 'active') {
+      sourceWarnings.push(`Microphone: ${micStatus.error}`)
+    } else if (micStatus.isSilentWarning && micStatus.status === 'active') {
+      sourceWarnings.push('Microphone: No audio input detected.')
+    }
+
+    if (sysTx.error && sysTx.state !== 'connected') {
+      sourceWarnings.push(`System audio: ${sysTx.error}`)
+    } else if (sysStatus.error && sysStatus.status !== 'active') {
+      sourceWarnings.push(`System audio: ${sysStatus.error}`)
+    } else if (sysStatus.isSilentWarning && sysStatus.status === 'active') {
+      sourceWarnings.push('System audio: No playback audio detected yet.')
+    }
+  }
 
   const beginEditTitle = () => {
     if (!activeSession.sessionId) return
@@ -336,50 +356,21 @@ export function LiveSessionView() {
         </div>
       )}
 
+      {/* Degraded / Reconnecting / Silence Warnings */}
+      {sourceWarnings.length > 0 && (
+        <div className="flex flex-col gap-1 border-b border-warning/30 bg-warning/10 px-4 py-1.5 text-[11px] text-warning">
+          {sourceWarnings.map((warning) => (
+            <div key={warning} className="flex items-center gap-2">
+              <AlertTriangle className="h-3 w-3 shrink-0" />
+              <span>{warning}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Workspace Split: Transcript + Future Assistant Panel */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* Live Transcript Pane */}
-        <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <div className="flex h-8 shrink-0 items-center justify-between border-b border-border px-4 text-[11px] text-muted-foreground">
-            <span className="font-medium text-foreground/90">Live Transcript</span>
-            <span className="font-mono tabular-nums">
-              {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
-            </span>
-          </div>
-
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4">
-            {entries.length === 0 && !interims.system && !interims.microphone ? (
-              <div className="flex flex-1 flex-col items-center justify-center text-center max-w-sm mx-auto">
-                <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface-elevated">
-                  <Radio className="h-4 w-4 text-muted-foreground" />
-                </div>
-                <p className="text-xs font-medium text-foreground">
-                  {isBusy
-                    ? 'Connecting transcription streams…'
-                    : isActive
-                      ? 'Listening for speech'
-                      : isPaused
-                        ? 'Session paused'
-                        : 'No transcript yet'}
-                </p>
-                <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
-                  {isIdleOrEnded
-                    ? 'Start a session to capture microphone and system audio and view real-time transcripts here.'
-                    : 'Interviewer audio (system playback) and your microphone will appear chronologically as speech is detected.'}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {entries.map((entry) => (
-                  <div key={entry.id} className="text-xs">
-                    <span className="font-medium text-foreground">{entry.speaker}:</span>{' '}
-                    <span className="text-muted-foreground">{entry.text}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
+        <LiveTranscriptPanel sessionStatus={activeSession.status} />
 
         {/* Reserved Future AI Assistant Panel (Phase 03+) */}
         {assistantPanelOpen && (

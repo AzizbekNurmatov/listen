@@ -9,6 +9,8 @@ import { SessionManager } from './services/sessions/sessionManager'
 import { CredentialStore } from './services/settings/credentialStore'
 import { SettingsService } from './services/settings/settingsService'
 import { CueDatabase } from './services/storage/database'
+import { testDeepgramConnection } from './services/transcription/deepgramConnectionTest'
+import { TranscriptionManager } from './services/transcription/transcriptionManager'
 
 let mainWindow: BrowserWindow | null = null
 let database: CueDatabase | null = null
@@ -93,12 +95,25 @@ app.whenReady().then(() => {
   systemAudioService.registerIpcHandlers()
   eventBus = new TranscriptEventBus()
 
+  const transcriptionManager = new TranscriptionManager(
+    database,
+    settingsService,
+    credentialStore,
+    eventBus,
+    {
+      onTranscriptEvent: (event) => sendToRenderer(IPC_CHANNELS.EVENT_TRANSCRIPT, event),
+      onStatusesChange: (statuses) =>
+        sendToRenderer(IPC_CHANNELS.EVENT_TRANSCRIPTION_STATUS, statuses)
+    }
+  )
+
   sessionManager = new SessionManager(database, settingsService, eventBus, {
     onStateChange: (state) => sendToRenderer(IPC_CHANNELS.EVENT_SESSION_STATE, state),
     onSessionsListChange: (sessions) =>
       sendToRenderer(IPC_CHANNELS.EVENT_SESSIONS_LIST_UPDATED, sessions),
     onCaptureCommand: (command) => sendToRenderer(IPC_CHANNELS.EVENT_CAPTURE_COMMAND, command)
   })
+  sessionManager.setTranscriptionHooks(transcriptionManager)
 
   registerIpcHandlers({
     getMainWindow: () => mainWindow,
@@ -106,7 +121,13 @@ app.whenReady().then(() => {
     credentialStore,
     sessionManager,
     sqliteAvailable,
-    onSystemSourceChanged: (sourceId) => systemAudioService.selectSource(sourceId)
+    onSystemSourceChanged: (sourceId) => systemAudioService.selectSource(sourceId),
+    onAudioChunk: (sessionId, source, pcm) =>
+      transcriptionManager.handleAudioChunk(sessionId, source, pcm),
+    onAudioSourceError: (sessionId, source, error, code) =>
+      transcriptionManager.handleAudioSourceError(sessionId, source, error, code),
+    testDeepgramConnection,
+    getTranscriptionStatuses: () => transcriptionManager.getStatuses()
   })
 
   mainWindow = createWindow()
