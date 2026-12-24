@@ -2,6 +2,15 @@ import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { DEFAULT_APP_SETTINGS } from '@shared/constants/transcription'
+import type {
+  AnswerLengthPreset,
+  ContextCategory,
+  ContextItem,
+  ContextItemKind,
+  ContextSource,
+  DocumentMetadata,
+  SessionContextMetadata
+} from '@shared/types/context'
 import type { AppSettings } from '@shared/types/settings'
 import type { SessionMode, SessionRecord, SessionStatus } from '@shared/types/session'
 import type { AudioSource, SpeakerRole, TranscriptEntry } from '@shared/types/transcript'
@@ -30,6 +39,64 @@ interface TranscriptRow {
   is_final: number
   is_utterance_end: number
   created_at: string
+}
+
+interface ContextItemRow {
+  id: string
+  category: string
+  kind: string
+  session_id: string | null
+  title: string
+  content: string
+  source: string
+  enabled: number
+  document_meta_json: string | null
+  created_at: string
+  updated_at: string
+}
+
+interface SessionContextMetadataRow {
+  session_id: string
+  company_name: string
+  position_title: string
+  interview_type: string
+  answer_length_override: string | null
+  updated_at: string
+}
+
+function mapContextItemRow(row: ContextItemRow): ContextItem {
+  let documentMeta: DocumentMetadata | null = null
+  if (row.document_meta_json) {
+    try {
+      documentMeta = JSON.parse(row.document_meta_json) as DocumentMetadata
+    } catch {
+      documentMeta = null
+    }
+  }
+  return {
+    id: row.id,
+    category: row.category as ContextCategory,
+    kind: row.kind as ContextItemKind,
+    sessionId: row.session_id,
+    title: row.title,
+    content: row.content,
+    source: row.source as ContextSource,
+    enabled: row.enabled === 1,
+    documentMeta,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  }
+}
+
+function mapSessionContextMetadataRow(row: SessionContextMetadataRow): SessionContextMetadata {
+  return {
+    sessionId: row.session_id,
+    companyName: row.company_name,
+    positionTitle: row.position_title,
+    interviewType: row.interview_type,
+    answerLengthOverride: (row.answer_length_override as AnswerLengthPreset | null) ?? null,
+    updatedAt: row.updated_at
+  }
 }
 
 export interface CreateSessionInput {
@@ -137,6 +204,34 @@ export class CueDatabase {
 
       CREATE INDEX IF NOT EXISTS idx_sessions_started_at
         ON sessions (started_at DESC);
+
+      CREATE TABLE IF NOT EXISTS context_items (
+        id TEXT PRIMARY KEY,
+        category TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        session_id TEXT,
+        title TEXT NOT NULL,
+        content TEXT NOT NULL,
+        source TEXT NOT NULL,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        document_meta_json TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_context_category_session
+        ON context_items (category, session_id, updated_at DESC);
+
+      CREATE TABLE IF NOT EXISTS session_context_metadata (
+        session_id TEXT PRIMARY KEY,
+        company_name TEXT NOT NULL DEFAULT '',
+        position_title TEXT NOT NULL DEFAULT '',
+        interview_type TEXT NOT NULL DEFAULT '',
+        answer_length_override TEXT,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE
+      );
     `)
   }
 
@@ -308,6 +403,150 @@ export class CueDatabase {
     `)
     const result = stmt.run(now)
     return Number(result.changes)
+  }
+
+  listContextItems(filter?: {
+    category?: ContextCategory
+    sessionId?: string | null
+    enabledOnly?: boolean
+  }): ContextItem[] {
+    const conditions: string[] = []
+    const params: Array<string | number | null> = []
+
+    if (filter?.category) {
+      conditions.push('category = ?')
+      params.push(filter.category)
+    }
+    if (filter?.sessionId !== undefined) {
+      if (filter.sessionId === null) {
+        conditions.push('session_id IS NULL')
+      } else {
+        conditions.push('session_id = ?')
+        params.push(filter.sessionId)
+      }
+    }
+    if (filter?.enabledOnly) {
+      conditions.push('enabled = 1')
+    }
+
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : ''
+    const stmt = this.db.prepare(`
+      SELECT * FROM context_items
+      ${where}
+      ORDER BY created_at ASC, updated_at DESC
+    `)
+    const rows = stmt.all(...params) as unknown as ContextItemRow[]
+    return rows.map(mapContextItemRow)
+  }
+
+  getContextItem(id: string): ContextItem | null {
+    const stmt = this.db.prepare('SELECT * FROM context_items WHERE id = ?')
+    const row = stmt.get(id) as unknown as ContextItemRow | undefined
+    return row ? mapContextItemRow(row) : null
+  }
+
+  createContextItem(item: ContextItem): ContextItem {
+    const stmt = this.db.prepare(`
+      INSERT INTO context_items (
+        id, category, kind, session_id, title, content, source, enabled, document_meta_json, created_at, updated_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `)
+    stmt.run(
+      item.id,
+      item.category,
+      item.kind,
+      item.sessionId,
+      item.title,
+      item.content,
+      item.source,
+      item.enabled ? 1 : 0,
+      item.documentMeta ? JSON.stringify(item.documentMeta) : null,
+      item.createdAt,
+      item.updatedAt
+    )
+    const created = this.getContextItem(item.id)
+    if (!created) {
+      throw new Error(`Failed to read created context item ${item.id}`)
+    }
+    return created
+  }
+
+  updateContextItem(
+    id: string,
+    patch: {
+      title?: string
+      content?: string
+      source?: ContextSource
+      enabled?: boolean
+      documentMeta?: DocumentMetadata | null
+    }
+  ): ContextItem | null {
+    const existing = this.getContextItem(id)
+    if (!existing) return null
+
+    const nextTitle = patch.title ?? existing.title
+    const nextContent = patch.content ?? existing.content
+    const nextSource = patch.source ?? existing.source
+    const nextEnabled = patch.enabled !== undefined ? patch.enabled : existing.enabled
+    const nextDocMeta = patch.documentMeta !== undefined ? patch.documentMeta : existing.documentMeta
+    const updatedAt = new Date().toISOString()
+
+    const stmt = this.db.prepare(`
+      UPDATE context_items
+      SET title = ?, content = ?, source = ?, enabled = ?, document_meta_json = ?, updated_at = ?
+      WHERE id = ?
+    `)
+    stmt.run(
+      nextTitle,
+      nextContent,
+      nextSource,
+      nextEnabled ? 1 : 0,
+      nextDocMeta ? JSON.stringify(nextDocMeta) : null,
+      updatedAt,
+      id
+    )
+    return this.getContextItem(id)
+  }
+
+  deleteContextItem(id: string): boolean {
+    const stmt = this.db.prepare('DELETE FROM context_items WHERE id = ?')
+    const result = stmt.run(id)
+    return Number(result.changes) > 0
+  }
+
+  getSessionContextMetadata(sessionId: string): SessionContextMetadata | null {
+    const stmt = this.db.prepare('SELECT * FROM session_context_metadata WHERE session_id = ?')
+    const row = stmt.get(sessionId) as unknown as SessionContextMetadataRow | undefined
+    return row ? mapSessionContextMetadataRow(row) : null
+  }
+
+  upsertSessionContextMetadata(meta: SessionContextMetadata): SessionContextMetadata {
+    const stmt = this.db.prepare(`
+      INSERT INTO session_context_metadata (
+        session_id, company_name, position_title, interview_type, answer_length_override, updated_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(session_id) DO UPDATE SET
+        company_name = excluded.company_name,
+        position_title = excluded.position_title,
+        interview_type = excluded.interview_type,
+        answer_length_override = excluded.answer_length_override,
+        updated_at = excluded.updated_at
+    `)
+    stmt.run(
+      meta.sessionId,
+      meta.companyName,
+      meta.positionTitle,
+      meta.interviewType,
+      meta.answerLengthOverride,
+      meta.updatedAt
+    )
+    const saved = this.getSessionContextMetadata(meta.sessionId)
+    if (!saved) {
+      throw new Error(`Failed to read session context metadata for ${meta.sessionId}`)
+    }
+    return saved
   }
 
   close(): void {

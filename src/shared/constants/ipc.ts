@@ -26,13 +26,23 @@ export const IPC_CHANNELS = {
 
   TRANSCRIPTION_GET_STATUS: 'transcription:get-status',
 
+  CONTEXT_LIST_PERSISTENT: 'context:list-persistent',
+  CONTEXT_GET_SESSION: 'context:get-session',
+  CONTEXT_CREATE_ITEM: 'context:create-item',
+  CONTEXT_UPDATE_ITEM: 'context:update-item',
+  CONTEXT_DELETE_ITEM: 'context:delete-item',
+  CONTEXT_UPSERT_SESSION_META: 'context:upsert-session-meta',
+  CONTEXT_PICK_AND_PARSE_DOCUMENT: 'context:pick-and-parse-document',
+  CONTEXT_PARSE_DOCUMENT_BUFFER: 'context:parse-document-buffer',
+
   // Main -> Renderer push events
   EVENT_SESSION_STATE: 'event:session-state',
   EVENT_TRANSCRIPT: 'event:transcript',
   EVENT_TRANSCRIPTION_STATUS: 'event:transcription-status',
   EVENT_SETTINGS_UPDATED: 'event:settings-updated',
   EVENT_SESSIONS_LIST_UPDATED: 'event:sessions-list-updated',
-  EVENT_CAPTURE_COMMAND: 'event:capture-command'
+  EVENT_CAPTURE_COMMAND: 'event:capture-command',
+  EVENT_CONTEXT_UPDATED: 'event:context-updated'
 } as const
 
 export type CaptureCommand =

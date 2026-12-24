@@ -1,17 +1,32 @@
-import { ipcMain, type BrowserWindow } from 'electron'
+import { dialog, ipcMain, type BrowserWindow } from 'electron'
 import { APP_NAME, APP_VERSION } from '@shared/constants/app'
 import { IPC_CHANNELS } from '@shared/constants/ipc'
 import {
   audioChunkSchema,
   audioSourceErrorSchema,
+  createContextItemSchema,
+  deleteContextItemSchema,
+  parseDocumentBufferSchema,
   renameSessionSchema,
   sessionIdSchema,
   setApiKeySchema,
   settingsUpdateSchema,
-  startSessionSchema
+  startSessionSchema,
+  updateContextItemSchema,
+  upsertSessionMetadataSchema
 } from '@shared/validation/ipcSchemas'
+import type {
+  ParseDocumentBufferResponse,
+  PickAndParseDocumentResponse
+} from '@shared/types/context'
 import type { AppRuntimeInfo, ConnectionTestResult } from '@shared/types/settings'
 import type { AudioSource, SourceTranscriptionStatus } from '@shared/types/transcript'
+import type { ContextService } from '../services/context/contextService'
+import {
+  DocumentParseError,
+  parseDocumentBuffer,
+  parseDocumentFile
+} from '../services/context/documentParser'
 import type { CredentialStore } from '../services/settings/credentialStore'
 import type { SettingsService } from '../services/settings/settingsService'
 import type { SessionManager } from '../services/sessions/sessionManager'
@@ -21,6 +36,7 @@ export interface IpcDependencies {
   settingsService: SettingsService
   credentialStore: CredentialStore
   sessionManager: SessionManager
+  contextService: ContextService
   sqliteAvailable: boolean
   onSystemSourceChanged?: (sourceId: string | null) => void
   onAudioChunk?: (sessionId: string, source: AudioSource, pcm: Uint8Array | ArrayBuffer) => void
@@ -35,7 +51,7 @@ export interface IpcDependencies {
 }
 
 export function registerIpcHandlers(deps: IpcDependencies): void {
-  const { settingsService, credentialStore, sessionManager } = deps
+  const { settingsService, credentialStore, sessionManager, contextService } = deps
 
   ipcMain.handle(
     IPC_CHANNELS.APP_GET_INFO,
@@ -131,6 +147,93 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   ipcMain.handle(IPC_CHANNELS.TRANSCRIPTION_GET_STATUS, () => {
     return deps.getTranscriptionStatuses ? deps.getTranscriptionStatuses() : []
   })
+
+  ipcMain.handle(IPC_CHANNELS.CONTEXT_LIST_PERSISTENT, () => contextService.listPersistentItems())
+
+  ipcMain.handle(IPC_CHANNELS.CONTEXT_GET_SESSION, (_event, rawInput: unknown) => {
+    const { sessionId } = sessionIdSchema.parse(rawInput)
+    return contextService.getSessionContext(sessionId)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.CONTEXT_CREATE_ITEM, (_event, rawInput: unknown) => {
+    const parsed = createContextItemSchema.parse(rawInput)
+    return contextService.createItem(parsed)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.CONTEXT_UPDATE_ITEM, (_event, rawInput: unknown) => {
+    const parsed = updateContextItemSchema.parse(rawInput)
+    return contextService.updateItem(parsed)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.CONTEXT_DELETE_ITEM, (_event, rawInput: unknown) => {
+    const { id } = deleteContextItemSchema.parse(rawInput)
+    return contextService.deleteItem(id)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.CONTEXT_UPSERT_SESSION_META, (_event, rawInput: unknown) => {
+    const parsed = upsertSessionMetadataSchema.parse(rawInput)
+    return contextService.upsertSessionMetadata(parsed)
+  })
+
+  ipcMain.handle(
+    IPC_CHANNELS.CONTEXT_PICK_AND_PARSE_DOCUMENT,
+    async (): Promise<PickAndParseDocumentResponse> => {
+      const win = deps.getMainWindow()
+      const dialogOptions: Electron.OpenDialogOptions = {
+        title: 'Select document',
+        properties: ['openFile'],
+        filters: [
+          { name: 'Supported Documents (PDF, DOCX, TXT)', extensions: ['pdf', 'docx', 'txt'] }
+        ]
+      }
+      const selection = win
+        ? await dialog.showOpenDialog(win, dialogOptions)
+        : await dialog.showOpenDialog(dialogOptions)
+
+      if (selection.canceled || selection.filePaths.length === 0) {
+        return { cancelled: true }
+      }
+
+      try {
+        const result = await parseDocumentFile(selection.filePaths[0])
+        return { cancelled: false, ok: true, result }
+      } catch (error) {
+        if (error instanceof DocumentParseError) {
+          return { cancelled: false, ok: false, error: error.message, errorCode: error.code }
+        }
+        return {
+          cancelled: false,
+          ok: false,
+          error: error instanceof Error ? error.message : 'Unable to parse the selected document.',
+          errorCode: 'PARSE_FAILED'
+        }
+      }
+    }
+  )
+
+  ipcMain.handle(
+    IPC_CHANNELS.CONTEXT_PARSE_DOCUMENT_BUFFER,
+    async (_event, rawInput: unknown): Promise<ParseDocumentBufferResponse> => {
+      const parsed = parseDocumentBufferSchema.parse(rawInput)
+      try {
+        const result = await parseDocumentBuffer({
+          fileName: parsed.fileName,
+          mimeType: parsed.mimeType,
+          buffer: parsed.data
+        })
+        return { ok: true, result }
+      } catch (error) {
+        if (error instanceof DocumentParseError) {
+          return { ok: false, error: error.message, errorCode: error.code }
+        }
+        return {
+          ok: false,
+          error: error instanceof Error ? error.message : 'Unable to parse the uploaded document.',
+          errorCode: 'PARSE_FAILED'
+        }
+      }
+    }
+  )
 
   ipcMain.on(IPC_CHANNELS.AUDIO_CHUNK, (_event, rawPayload: unknown) => {
     const parsed = audioChunkSchema.safeParse(rawPayload)

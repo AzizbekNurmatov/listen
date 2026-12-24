@@ -1,3 +1,5 @@
+import type { AnswerLengthPreset } from './context'
+
 export type AppearanceMode = 'dark' | 'light' | 'system'
 
 export interface AppSettings {
@@ -11,6 +13,7 @@ export interface AppSettings {
   enableSystemAudio: boolean
   endpointingMs: number
   mockTranscriptionMode: boolean
+  defaultAnswerLength: AnswerLengthPreset
 }
 
 export interface CredentialStatus {

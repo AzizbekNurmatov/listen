@@ -1,6 +1,17 @@
 import type { CaptureCommand } from '../shared/constants/ipc'
 import type { AudioChunkPayload } from '../shared/types/audio'
 import type {
+  ContextItem,
+  ContextUpdatedEvent,
+  CreateContextItemInput,
+  ParseDocumentBufferResponse,
+  PickAndParseDocumentResponse,
+  SessionContextBundle,
+  SessionContextMetadata,
+  UpdateContextItemInput,
+  UpsertSessionMetadataInput
+} from '../shared/types/context'
+import type {
   ActiveSessionState,
   SessionDetailResponse,
   SessionRecord,
@@ -64,6 +75,21 @@ export interface CueBridge {
     getStatus: () => Promise<SourceTranscriptionStatus[]>
   }
 
+  context: {
+    listPersistent: () => Promise<ContextItem[]>
+    getSession: (sessionId: string) => Promise<SessionContextBundle>
+    createItem: (input: CreateContextItemInput) => Promise<ContextItem>
+    updateItem: (input: UpdateContextItemInput) => Promise<ContextItem | null>
+    deleteItem: (id: string) => Promise<boolean>
+    upsertSessionMetadata: (input: UpsertSessionMetadataInput) => Promise<SessionContextMetadata>
+    pickAndParseDocument: () => Promise<PickAndParseDocumentResponse>
+    parseDocumentBuffer: (input: {
+      fileName: string
+      mimeType?: string
+      data: Uint8Array | ArrayBuffer
+    }) => Promise<ParseDocumentBufferResponse>
+  }
+
   events: {
     onSessionState: (listener: (state: ActiveSessionState) => void) => Unsubscribe
     onSessionsListUpdated: (listener: (sessions: SessionRecord[]) => void) => Unsubscribe
@@ -71,6 +97,7 @@ export interface CueBridge {
     onTranscript: (listener: (event: TranscriptEvent) => void) => Unsubscribe
     onTranscriptionStatus: (listener: (statuses: SourceTranscriptionStatus[]) => void) => Unsubscribe
     onCaptureCommand: (listener: (command: CaptureCommand) => void) => Unsubscribe
+    onContextUpdated: (listener: (event: ContextUpdatedEvent) => void) => Unsubscribe
   }
 }
 

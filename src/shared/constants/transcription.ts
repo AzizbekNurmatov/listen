@@ -53,5 +53,6 @@ export const DEFAULT_APP_SETTINGS = {
   enableMicrophone: true,
   enableSystemAudio: true,
   endpointingMs: TRANSCRIPTION_DEFAULTS.defaultEndpointingMs,
-  mockTranscriptionMode: false
+  mockTranscriptionMode: false,
+  defaultAnswerLength: 'standard' as const
 }

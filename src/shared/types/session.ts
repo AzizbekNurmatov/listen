@@ -1,3 +1,5 @@
+import type { PreSessionContextDraft } from './context'
+
 export type SessionStatus =
   | 'idle'
   | 'starting'
@@ -7,7 +9,7 @@ export type SessionStatus =
   | 'completed'
   | 'error'
 
-export type SessionMode = 'live' | 'mock'
+export type SessionMode = 'live' | 'mock' | 'manual'
 
 export interface SessionRecord {
   id: string
@@ -41,6 +43,8 @@ export interface StartSessionRequest {
   enableMicrophone: boolean
   enableSystemAudio: boolean
   consentConfirmed: boolean
+  manualOnly?: boolean
+  sessionContext?: PreSessionContextDraft
 }
 
 export interface RenameSessionRequest {

@@ -4,6 +4,7 @@ import { APP_ID, APP_NAME, WINDOW_DEFAULTS } from '@shared/constants/app'
 import { IPC_CHANNELS } from '@shared/constants/ipc'
 import { registerIpcHandlers } from './ipc/registerIpcHandlers'
 import { SystemAudioService } from './services/audio/systemAudioService'
+import { ContextService } from './services/context/contextService'
 import { TranscriptEventBus } from './services/events/transcriptEventBus'
 import { SessionManager } from './services/sessions/sessionManager'
 import { CredentialStore } from './services/settings/credentialStore'
@@ -88,6 +89,9 @@ app.whenReady().then(() => {
 
   const settingsService = new SettingsService(database)
   const credentialStore = new CredentialStore(userDataDir, safeStorage)
+  const contextService = new ContextService(database, {
+    onContextChanged: (event) => sendToRenderer(IPC_CHANNELS.EVENT_CONTEXT_UPDATED, event)
+  })
   const systemAudioService = new SystemAudioService(
     settingsService.getSettings().selectedSystemSourceId
   )
@@ -114,12 +118,14 @@ app.whenReady().then(() => {
     onCaptureCommand: (command) => sendToRenderer(IPC_CHANNELS.EVENT_CAPTURE_COMMAND, command)
   })
   sessionManager.setTranscriptionHooks(transcriptionManager)
+  sessionManager.setContextService(contextService)
 
   registerIpcHandlers({
     getMainWindow: () => mainWindow,
     settingsService,
     credentialStore,
     sessionManager,
+    contextService,
     sqliteAvailable,
     onSystemSourceChanged: (sourceId) => systemAudioService.selectSource(sourceId),
     onAudioChunk: (sessionId, source, pcm) =>

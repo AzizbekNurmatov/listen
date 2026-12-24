@@ -1,4 +1,4 @@
-import { Radio, History, Settings } from 'lucide-react'
+import { Radio, History, Settings, Layers } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { APP_NAME } from '@shared/constants/app'
 import { cn } from '@/lib/utils'
@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 
 const NAV_ITEMS: Array<{ id: ActiveView; label: string; icon: typeof Radio }> = [
   { id: 'live', label: 'Live Session', icon: Radio },
+  { id: 'context', label: 'Context', icon: Layers },
   { id: 'history', label: 'Session History', icon: History },
   { id: 'settings', label: 'Settings', icon: Settings }
 ]

@@ -1,11 +1,13 @@
 import { useEffect } from 'react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AppShell } from '@/components/layout/AppShell'
+import { ContextView } from '@/features/context/ContextView'
 import { LiveSessionView } from '@/features/sessions/LiveSessionView'
 import { SessionHistoryView } from '@/features/sessions/SessionHistoryView'
 import { SettingsView } from '@/features/settings/SettingsView'
 import { dualAudioCaptureManager } from '@/features/audio/dualAudioCaptureManager'
 import { useAppStore } from '@/stores/useAppStore'
+import { useContextStore } from '@/stores/useContextStore'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 import { useSessionStore } from '@/stores/useSessionStore'
 import { useTranscriptStore } from '@/stores/useTranscriptStore'
@@ -17,15 +19,25 @@ export function App() {
   const loadSettings = useSettingsStore((s) => s.load)
   const applyExternalSettings = useSettingsStore((s) => s.applyExternalSettings)
   const loadSessions = useSessionStore((s) => s.loadInitial)
+  const activeSessionId = useSessionStore((s) => s.activeSession.sessionId)
   const applyActiveState = useSessionStore((s) => s.applyActiveState)
   const applySessionsList = useSessionStore((s) => s.applySessionsList)
   const applyTranscriptEvent = useTranscriptStore((s) => s.applyEvent)
   const applyStatuses = useTranscriptStore((s) => s.applyStatuses)
   const loadStatuses = useTranscriptStore((s) => s.loadStatuses)
+  const loadPersistentContext = useContextStore((s) => s.loadPersistent)
+  const loadSessionContext = useContextStore((s) => s.loadSessionContext)
+  const handleContextUpdatedEvent = useContextStore((s) => s.handleContextUpdatedEvent)
 
   // Initial hydration + IPC event subscriptions
   useEffect(() => {
-    void Promise.all([loadRuntimeInfo(), loadSettings(), loadSessions(), loadStatuses()])
+    void Promise.all([
+      loadRuntimeInfo(),
+      loadSettings(),
+      loadSessions(),
+      loadStatuses(),
+      loadPersistentContext()
+    ])
 
     const unsubscribers = [
       window.cue.events.onSessionState(applyActiveState),
@@ -33,6 +45,9 @@ export function App() {
       window.cue.events.onSettingsUpdated(applyExternalSettings),
       window.cue.events.onTranscript(applyTranscriptEvent),
       window.cue.events.onTranscriptionStatus(applyStatuses),
+      window.cue.events.onContextUpdated((event) => {
+        void handleContextUpdatedEvent(event, useSessionStore.getState().activeSession.sessionId)
+      }),
       window.cue.events.onCaptureCommand((command) => {
         if (command.action === 'start') {
           void dualAudioCaptureManager.startSessionCapture({
@@ -65,12 +80,18 @@ export function App() {
     loadSettings,
     loadSessions,
     loadStatuses,
+    loadPersistentContext,
+    handleContextUpdatedEvent,
     applyActiveState,
     applySessionsList,
     applyExternalSettings,
     applyTranscriptEvent,
     applyStatuses
   ])
+
+  useEffect(() => {
+    void loadSessionContext(activeSessionId)
+  }, [activeSessionId, loadSessionContext])
 
   // Apply theme class to document root
   useEffect(() => {
@@ -96,6 +117,7 @@ export function App() {
     <TooltipProvider delayDuration={300}>
       <AppShell>
         {activeView === 'live' && <LiveSessionView />}
+        {activeView === 'context' && <ContextView />}
         {activeView === 'history' && <SessionHistoryView />}
         {activeView === 'settings' && <SettingsView />}
       </AppShell>

@@ -2,6 +2,16 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { IPC_CHANNELS } from '@shared/constants/ipc'
 import type { AudioChunkPayload } from '@shared/types/audio'
 import type {
+  ContextItem,
+  CreateContextItemInput,
+  ParseDocumentBufferResponse,
+  PickAndParseDocumentResponse,
+  SessionContextBundle,
+  SessionContextMetadata,
+  UpdateContextItemInput,
+  UpsertSessionMetadataInput
+} from '@shared/types/context'
+import type {
   ActiveSessionState,
   SessionDetailResponse,
   SessionRecord,
@@ -98,6 +108,39 @@ const bridge: CueBridge = {
       >
   },
 
+  context: {
+    listPersistent: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.CONTEXT_LIST_PERSISTENT) as Promise<ContextItem[]>,
+    getSession: (sessionId: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.CONTEXT_GET_SESSION, {
+        sessionId
+      }) as Promise<SessionContextBundle>,
+    createItem: (input: CreateContextItemInput) =>
+      ipcRenderer.invoke(IPC_CHANNELS.CONTEXT_CREATE_ITEM, input) as Promise<ContextItem>,
+    updateItem: (input: UpdateContextItemInput) =>
+      ipcRenderer.invoke(IPC_CHANNELS.CONTEXT_UPDATE_ITEM, input) as Promise<ContextItem | null>,
+    deleteItem: (id: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.CONTEXT_DELETE_ITEM, { id }) as Promise<boolean>,
+    upsertSessionMetadata: (input: UpsertSessionMetadataInput) =>
+      ipcRenderer.invoke(
+        IPC_CHANNELS.CONTEXT_UPSERT_SESSION_META,
+        input
+      ) as Promise<SessionContextMetadata>,
+    pickAndParseDocument: () =>
+      ipcRenderer.invoke(
+        IPC_CHANNELS.CONTEXT_PICK_AND_PARSE_DOCUMENT
+      ) as Promise<PickAndParseDocumentResponse>,
+    parseDocumentBuffer: (input: {
+      fileName: string
+      mimeType?: string
+      data: Uint8Array | ArrayBuffer
+    }) =>
+      ipcRenderer.invoke(
+        IPC_CHANNELS.CONTEXT_PARSE_DOCUMENT_BUFFER,
+        input
+      ) as Promise<ParseDocumentBufferResponse>
+  },
+
   events: {
     onSessionState: (listener) => subscribe(IPC_CHANNELS.EVENT_SESSION_STATE, listener),
     onSessionsListUpdated: (listener) =>
@@ -106,7 +149,8 @@ const bridge: CueBridge = {
     onTranscript: (listener) => subscribe(IPC_CHANNELS.EVENT_TRANSCRIPT, listener),
     onTranscriptionStatus: (listener) =>
       subscribe(IPC_CHANNELS.EVENT_TRANSCRIPTION_STATUS, listener),
-    onCaptureCommand: (listener) => subscribe(IPC_CHANNELS.EVENT_CAPTURE_COMMAND, listener)
+    onCaptureCommand: (listener) => subscribe(IPC_CHANNELS.EVENT_CAPTURE_COMMAND, listener),
+    onContextUpdated: (listener) => subscribe(IPC_CHANNELS.EVENT_CONTEXT_UPDATED, listener)
   }
 }
 

@@ -9,6 +9,7 @@ import type {
   StartSessionRequest
 } from '@shared/types/session'
 import type { CaptureCommand } from '@shared/constants/ipc'
+import type { ContextService } from '../context/contextService'
 import type { CueDatabase } from '../storage/database'
 import type { SettingsService } from '../settings/settingsService'
 import type { TranscriptEventBus } from '../events/transcriptEventBus'
@@ -46,6 +47,7 @@ export class SessionManager {
   private readonly eventBus: TranscriptEventBus
   private readonly callbacks: SessionManagerCallbacks
   private hooks: SessionTranscriptionHooks | null = null
+  private contextService: ContextService | null = null
 
   private state: ActiveSessionState = {
     sessionId: null,
@@ -81,6 +83,10 @@ export class SessionManager {
     this.hooks = hooks
   }
 
+  setContextService(contextService: ContextService): void {
+    this.contextService = contextService
+  }
+
   getElapsedMs(nowMs: number = Date.now()): number {
     if (this.state.status === 'active' && this.activeSegmentStartedAtMs !== null) {
       return this.accumulatedActiveMs + Math.max(0, nowMs - this.activeSegmentStartedAtMs)
@@ -107,12 +113,13 @@ export class SessionManager {
   }
 
   async start(request: StartSessionRequest): Promise<ActiveSessionState> {
-    if (!request.consentConfirmed) {
+    const manualOnly = request.manualOnly === true
+    if (!manualOnly && !request.consentConfirmed) {
       throw new Error(
         'Please confirm that you have permission to transcribe this conversation before starting.'
       )
     }
-    if (!request.enableMicrophone && !request.enableSystemAudio) {
+    if (!manualOnly && !request.enableMicrophone && !request.enableSystemAudio) {
       throw new Error('Enable at least one audio source (microphone or system audio) to start.')
     }
     if (isSessionRunning(this.state.status)) {
@@ -124,7 +131,13 @@ export class SessionManager {
     const sessionId = randomUUID()
     const nowMs = Date.now()
     const nowIso = new Date(nowMs).toISOString()
-    const mode: SessionMode = settings.mockTranscriptionMode ? 'mock' : 'live'
+    const mode: SessionMode = manualOnly
+      ? 'manual'
+      : settings.mockTranscriptionMode
+        ? 'mock'
+        : 'live'
+    const enableMicrophone = manualOnly ? false : request.enableMicrophone
+    const enableSystemAudio = manualOnly ? false : request.enableSystemAudio
     const title =
       request.title && request.title.trim().length > 0
         ? request.title.trim()
@@ -142,6 +155,10 @@ export class SessionManager {
       retainTranscripts: settings.retainTranscripts
     })
 
+    if (request.sessionContext && this.contextService) {
+      this.contextService.attachPreSessionDraft(sessionId, request.sessionContext)
+    }
+
     this.transition({
       sessionId,
       title,
@@ -150,20 +167,20 @@ export class SessionManager {
       startedAtEpochMs: nowMs,
       elapsedMs: 0,
       retainTranscripts: settings.retainTranscripts,
-      enableMicrophone: request.enableMicrophone,
-      enableSystemAudio: request.enableSystemAudio,
-      consentConfirmed: true,
+      enableMicrophone,
+      enableSystemAudio,
+      consentConfirmed: request.consentConfirmed || manualOnly,
       errorMessage: null
     })
     this.emitSessionsList()
 
     try {
-      if (this.hooks) {
+      if (this.hooks && mode !== 'manual') {
         await this.hooks.startSession({
           sessionId,
           mode,
-          enableMicrophone: request.enableMicrophone,
-          enableSystemAudio: request.enableSystemAudio,
+          enableMicrophone,
+          enableSystemAudio,
           retainTranscripts: settings.retainTranscripts,
           getElapsedMs: () => this.getElapsedMs()
         })
@@ -171,7 +188,7 @@ export class SessionManager {
 
       // Guard against pause/end occurring while connection initialization was in flight.
       if (opId !== this.operationSeq || this.state.sessionId !== sessionId) {
-        if (this.hooks) {
+        if (this.hooks && mode !== 'manual') {
           await this.hooks.pauseSession(sessionId).catch(() => {})
         }
         return this.getActiveState()
@@ -189,8 +206,8 @@ export class SessionManager {
         this.callbacks.onCaptureCommand?.({
           action: 'start',
           sessionId,
-          enableMicrophone: request.enableMicrophone,
-          enableSystemAudio: request.enableSystemAudio,
+          enableMicrophone,
+          enableSystemAudio,
           selectedMicrophoneId: settings.selectedMicrophoneId,
           selectedSystemSourceId: settings.selectedSystemSourceId
         })
@@ -278,7 +295,7 @@ export class SessionManager {
     })
 
     try {
-      if (this.hooks) {
+      if (this.hooks && this.state.mode !== 'manual') {
         await this.hooks.resumeSession({
           sessionId,
           mode: this.state.mode,
@@ -289,7 +306,7 @@ export class SessionManager {
       }
 
       if (opId !== this.operationSeq || this.state.sessionId !== sessionId) {
-        if (this.hooks) {
+        if (this.hooks && this.state.mode !== 'manual') {
           await this.hooks.pauseSession(sessionId).catch(() => {})
         }
         return this.getActiveState()

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { AppRuntimeInfo } from '@shared/types/settings'
 
-export type ActiveView = 'live' | 'history' | 'settings'
+export type ActiveView = 'live' | 'context' | 'history' | 'settings'
 export type SettingsTab = 'transcription' | 'audio' | 'storage' | 'appearance'
 
 interface AppStore {
