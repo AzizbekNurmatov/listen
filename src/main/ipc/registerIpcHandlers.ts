@@ -4,9 +4,13 @@ import { IPC_CHANNELS } from '@shared/constants/ipc'
 import {
   audioChunkSchema,
   audioSourceErrorSchema,
+  cancelGenerationSchema,
   createContextItemSchema,
   deleteContextItemSchema,
+  generateAnswerSchema,
+  listAnswersSchema,
   parseDocumentBufferSchema,
+  regenerateAnswerSchema,
   renameSessionSchema,
   sessionIdSchema,
   setApiKeySchema,
@@ -15,12 +19,17 @@ import {
   updateContextItemSchema,
   upsertSessionMetadataSchema
 } from '@shared/validation/ipcSchemas'
+import type { AiConnectionTestResult } from '@shared/types/ai'
 import type {
   ParseDocumentBufferResponse,
   PickAndParseDocumentResponse
 } from '@shared/types/context'
 import type { AppRuntimeInfo, ConnectionTestResult } from '@shared/types/settings'
 import type { AudioSource, SourceTranscriptionStatus } from '@shared/types/transcript'
+import type { AnswerGenerationService } from '../services/ai/answerGenerationService'
+import { AiProviderError } from '../services/ai/aiProvider'
+import { MockAiProvider } from '../services/ai/mockAiProvider'
+import { OpenAiAnswerProvider } from '../services/ai/openAiProvider'
 import type { ContextService } from '../services/context/contextService'
 import {
   DocumentParseError,
@@ -37,6 +46,7 @@ export interface IpcDependencies {
   credentialStore: CredentialStore
   sessionManager: SessionManager
   contextService: ContextService
+  answerGenerationService: AnswerGenerationService
   sqliteAvailable: boolean
   onSystemSourceChanged?: (sourceId: string | null) => void
   onAudioChunk?: (sessionId: string, source: AudioSource, pcm: Uint8Array | ArrayBuffer) => void
@@ -47,11 +57,13 @@ export interface IpcDependencies {
     code: string
   ) => void
   testDeepgramConnection?: (apiKey: string) => Promise<ConnectionTestResult>
+  testOpenAiConnection?: (apiKey: string, model: string) => Promise<AiConnectionTestResult>
   getTranscriptionStatuses?: () => SourceTranscriptionStatus[]
 }
 
 export function registerIpcHandlers(deps: IpcDependencies): void {
-  const { settingsService, credentialStore, sessionManager, contextService } = deps
+  const { settingsService, credentialStore, sessionManager, contextService, answerGenerationService } =
+    deps
 
   ipcMain.handle(
     IPC_CHANNELS.APP_GET_INFO,
@@ -111,6 +123,44 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
         }
       }
       return deps.testDeepgramConnection(apiKey)
+    }
+  )
+
+  ipcMain.handle(IPC_CHANNELS.CREDENTIALS_GET_OPENAI_STATUS, () =>
+    credentialStore.getProviderStatus('openai')
+  )
+
+  ipcMain.handle(IPC_CHANNELS.CREDENTIALS_SET_OPENAI_KEY, (_event, rawInput: unknown) => {
+    const { apiKey } = setApiKeySchema.parse(rawInput)
+    return credentialStore.setProviderApiKey('openai', apiKey)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.CREDENTIALS_DELETE_OPENAI_KEY, () =>
+    credentialStore.deleteProviderApiKey('openai')
+  )
+
+  ipcMain.handle(
+    IPC_CHANNELS.CREDENTIALS_TEST_OPENAI_CONNECTION,
+    async (): Promise<AiConnectionTestResult> => {
+      const settings = settingsService.getSettings()
+      if (settings.mockAiMode) {
+        return new MockAiProvider().testConnection(settings.openaiModel)
+      }
+      const apiKey = credentialStore.getProviderApiKey('openai')
+      if (!apiKey) {
+        return {
+          ok: false,
+          provider: 'openai',
+          model: settings.openaiModel,
+          latencyMs: null,
+          message: 'No OpenAI API key is saved. Add your API key in Settings first.',
+          code: 'missing_key'
+        }
+      }
+      if (deps.testOpenAiConnection) {
+        return deps.testOpenAiConnection(apiKey, settings.openaiModel)
+      }
+      return new OpenAiAnswerProvider(apiKey).testConnection(settings.openaiModel)
     }
   )
 
@@ -234,6 +284,56 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
       }
     }
   )
+
+  ipcMain.handle(IPC_CHANNELS.AI_GENERATE_ANSWER, async (_event, rawInput: unknown) => {
+    const parsed = generateAnswerSchema.parse(rawInput)
+    try {
+      const answer = await answerGenerationService.generateAnswer(parsed)
+      return { ok: true as const, answer }
+    } catch (error) {
+      if (error instanceof AiProviderError) {
+        return { ok: false as const, error: error.normalized }
+      }
+      return {
+        ok: false as const,
+        error: {
+          code: 'unknown' as const,
+          message: error instanceof Error ? error.message : 'Failed to generate answer.',
+          retryable: false
+        }
+      }
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.AI_REGENERATE_ANSWER, async (_event, rawInput: unknown) => {
+    const parsed = regenerateAnswerSchema.parse(rawInput)
+    try {
+      const answer = await answerGenerationService.regenerateAnswer(parsed)
+      return { ok: true as const, answer }
+    } catch (error) {
+      if (error instanceof AiProviderError) {
+        return { ok: false as const, error: error.normalized }
+      }
+      return {
+        ok: false as const,
+        error: {
+          code: 'unknown' as const,
+          message: error instanceof Error ? error.message : 'Failed to regenerate answer.',
+          retryable: false
+        }
+      }
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.AI_CANCEL_GENERATION, (_event, rawInput: unknown) => {
+    const parsed = cancelGenerationSchema.parse(rawInput ?? {})
+    return answerGenerationService.cancelGeneration(parsed.answerId)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.AI_LIST_ANSWERS, (_event, rawInput: unknown) => {
+    const parsed = listAnswersSchema.parse(rawInput)
+    return answerGenerationService.listAnswers(parsed.sessionId)
+  })
 
   ipcMain.on(IPC_CHANNELS.AUDIO_CHUNK, (_event, rawPayload: unknown) => {
     const parsed = audioChunkSchema.safeParse(rawPayload)

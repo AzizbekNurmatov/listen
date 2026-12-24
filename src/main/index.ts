@@ -3,6 +3,7 @@ import { app, BrowserWindow, safeStorage } from 'electron'
 import { APP_ID, APP_NAME, WINDOW_DEFAULTS } from '@shared/constants/app'
 import { IPC_CHANNELS } from '@shared/constants/ipc'
 import { registerIpcHandlers } from './ipc/registerIpcHandlers'
+import { AnswerGenerationService } from './services/ai/answerGenerationService'
 import { SystemAudioService } from './services/audio/systemAudioService'
 import { ContextService } from './services/context/contextService'
 import { TranscriptEventBus } from './services/events/transcriptEventBus'
@@ -111,6 +112,14 @@ app.whenReady().then(() => {
     }
   )
 
+  const answerGenerationService = new AnswerGenerationService({
+    db: database,
+    settingsService,
+    credentialStore,
+    contextService,
+    onStreamEvent: (event) => sendToRenderer(IPC_CHANNELS.EVENT_AI_STREAM, event)
+  })
+
   sessionManager = new SessionManager(database, settingsService, eventBus, {
     onStateChange: (state) => sendToRenderer(IPC_CHANNELS.EVENT_SESSION_STATE, state),
     onSessionsListChange: (sessions) =>
@@ -126,6 +135,7 @@ app.whenReady().then(() => {
     credentialStore,
     sessionManager,
     contextService,
+    answerGenerationService,
     sqliteAvailable,
     onSystemSourceChanged: (sourceId) => systemAudioService.selectSource(sourceId),
     onAudioChunk: (sessionId, source, pcm) =>

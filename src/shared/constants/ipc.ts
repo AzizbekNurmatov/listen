@@ -9,6 +9,11 @@ export const IPC_CHANNELS = {
   CREDENTIALS_DELETE_API_KEY: 'credentials:delete-api-key',
   CREDENTIALS_TEST_CONNECTION: 'credentials:test-connection',
 
+  CREDENTIALS_GET_OPENAI_STATUS: 'credentials:get-openai-status',
+  CREDENTIALS_SET_OPENAI_KEY: 'credentials:set-openai-key',
+  CREDENTIALS_DELETE_OPENAI_KEY: 'credentials:delete-openai-key',
+  CREDENTIALS_TEST_OPENAI_CONNECTION: 'credentials:test-openai-connection',
+
   SESSIONS_GET_ACTIVE: 'sessions:get-active',
   SESSIONS_START: 'sessions:start',
   SESSIONS_PAUSE: 'sessions:pause',
@@ -35,6 +40,11 @@ export const IPC_CHANNELS = {
   CONTEXT_PICK_AND_PARSE_DOCUMENT: 'context:pick-and-parse-document',
   CONTEXT_PARSE_DOCUMENT_BUFFER: 'context:parse-document-buffer',
 
+  AI_GENERATE_ANSWER: 'ai:generate-answer',
+  AI_CANCEL_GENERATION: 'ai:cancel-generation',
+  AI_REGENERATE_ANSWER: 'ai:regenerate-answer',
+  AI_LIST_ANSWERS: 'ai:list-answers',
+
   // Main -> Renderer push events
   EVENT_SESSION_STATE: 'event:session-state',
   EVENT_TRANSCRIPT: 'event:transcript',
@@ -42,7 +52,8 @@ export const IPC_CHANNELS = {
   EVENT_SETTINGS_UPDATED: 'event:settings-updated',
   EVENT_SESSIONS_LIST_UPDATED: 'event:sessions-list-updated',
   EVENT_CAPTURE_COMMAND: 'event:capture-command',
-  EVENT_CONTEXT_UPDATED: 'event:context-updated'
+  EVENT_CONTEXT_UPDATED: 'event:context-updated',
+  EVENT_AI_STREAM: 'event:ai-stream'
 } as const
 
 export type CaptureCommand =

@@ -23,7 +23,7 @@ describe('CredentialStore', () => {
     rmSync(dir, { recursive: true, force: true })
   })
 
-  it('encrypts, masks, retrieves, and deletes API key when safeStorage is available', () => {
+  it('encrypts, masks, retrieves, and deletes Deepgram API key when safeStorage is available', () => {
     const store = new CredentialStore(dir, createMockSafeStorage(true))
     expect(store.getStatus().hasApiKey).toBe(false)
 
@@ -40,6 +40,22 @@ describe('CredentialStore', () => {
     expect(store.getApiKey()).toBeNull()
   })
 
+  it('stores Deepgram and OpenAI credentials independently', () => {
+    const store = new CredentialStore(dir, createMockSafeStorage(true))
+
+    store.setProviderApiKey('deepgram', 'dg_key_value_11112222')
+    store.setProviderApiKey('openai', 'sk-proj-openai-99998888')
+
+    expect(existsSync(join(dir, 'deepgram.enc'))).toBe(true)
+    expect(existsSync(join(dir, 'openai.enc'))).toBe(true)
+    expect(store.getProviderStatus('deepgram').maskedHint).toBe('dg_••••••••2222')
+    expect(store.getProviderStatus('openai').maskedHint).toBe('sk-••••••••8888')
+
+    store.deleteProviderApiKey('openai')
+    expect(store.getProviderApiKey('openai')).toBeNull()
+    expect(store.getProviderApiKey('deepgram')).toBe('dg_key_value_11112222')
+  })
+
   it('refuses to write plaintext when safeStorage encryption is unavailable', () => {
     const store = new CredentialStore(dir, createMockSafeStorage(false))
     const status = store.getStatus()
@@ -48,6 +64,10 @@ describe('CredentialStore', () => {
     expect(status.error).toMatch(/unavailable/i)
 
     expect(() => store.setApiKey('dg_secret_key_1234567890abcd')).toThrow(/Refusing to store/)
+    expect(() => store.setProviderApiKey('openai', 'sk-proj-1234567890abcd')).toThrow(
+      /Refusing to store/
+    )
     expect(existsSync(join(dir, 'deepgram.enc'))).toBe(false)
+    expect(existsSync(join(dir, 'openai.enc'))).toBe(false)
   })
 })

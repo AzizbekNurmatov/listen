@@ -5,9 +5,15 @@ import {
   Database,
   KeyRound,
   Loader2,
+  Sparkles,
   Trash2,
   Wifi
 } from 'lucide-react'
+import {
+  ANSWER_LENGTH_ORDER,
+  ANSWER_LENGTH_PRESETS,
+  OPENAI_MODEL_SUGGESTIONS
+} from '@shared/constants/ai'
 import { SUPPORTED_LANGUAGES, TRANSCRIPTION_DEFAULTS } from '@shared/constants/transcription'
 import type { AppearanceMode } from '@shared/types/settings'
 import { useAppStore, type SettingsTab } from '@/stores/useAppStore'
@@ -34,17 +40,29 @@ export function SettingsView() {
 
   const settings = useSettingsStore((s) => s.settings)
   const credentialStatus = useSettingsStore((s) => s.credentialStatus)
+  const openAiCredentialStatus = useSettingsStore((s) => s.openAiCredentialStatus)
   const testingConnection = useSettingsStore((s) => s.testingConnection)
   const connectionTestResult = useSettingsStore((s) => s.connectionTestResult)
+  const testingOpenAiConnection = useSettingsStore((s) => s.testingOpenAiConnection)
+  const openAiConnectionTestResult = useSettingsStore((s) => s.openAiConnectionTestResult)
   const error = useSettingsStore((s) => s.error)
   const updateSettings = useSettingsStore((s) => s.updateSettings)
   const saveApiKey = useSettingsStore((s) => s.saveApiKey)
   const deleteApiKey = useSettingsStore((s) => s.deleteApiKey)
   const testConnection = useSettingsStore((s) => s.testConnection)
+  const saveOpenAiApiKey = useSettingsStore((s) => s.saveOpenAiApiKey)
+  const deleteOpenAiApiKey = useSettingsStore((s) => s.deleteOpenAiApiKey)
+  const testOpenAiConnection = useSettingsStore((s) => s.testOpenAiConnection)
 
   const [apiKeyInput, setApiKeyInput] = useState('')
   const [apiKeyMessage, setApiKeyMessage] = useState<string | null>(null)
+  const [openAiKeyInput, setOpenAiKeyInput] = useState('')
+  const [openAiKeyMessage, setOpenAiKeyMessage] = useState<string | null>(null)
+  const [customModelDraft, setCustomModelDraft] = useState<string | null>(null)
   const [sessionNameDraft, setSessionNameDraft] = useState(settings.defaultSessionNameTemplate)
+
+  const isPresetModel = OPENAI_MODEL_SUGGESTIONS.some((m) => m.id === settings.openaiModel)
+  const displayedModelDraft = customModelDraft ?? settings.openaiModel
 
   const handleSaveApiKey = async () => {
     const trimmed = apiKeyInput.trim()
@@ -63,6 +81,32 @@ export function SettingsView() {
     setApiKeyMessage(null)
     await deleteApiKey()
     setApiKeyMessage('Deepgram API key removed.')
+  }
+
+  const handleSaveOpenAiKey = async () => {
+    const trimmed = openAiKeyInput.trim()
+    if (!trimmed) return
+    setOpenAiKeyMessage(null)
+    try {
+      await saveOpenAiApiKey(trimmed)
+      setOpenAiKeyInput('')
+      setOpenAiKeyMessage('OpenAI API key encrypted and saved.')
+    } catch (err) {
+      setOpenAiKeyMessage(err instanceof Error ? err.message : 'Failed to save OpenAI API key.')
+    }
+  }
+
+  const handleDeleteOpenAiKey = async () => {
+    setOpenAiKeyMessage(null)
+    await deleteOpenAiApiKey()
+    setOpenAiKeyMessage('OpenAI API key removed.')
+  }
+
+  const handleSaveCustomModel = async () => {
+    const trimmed = displayedModelDraft.trim()
+    if (!trimmed) return
+    await updateSettings({ openaiModel: trimmed })
+    setCustomModelDraft(null)
   }
 
   const handleSaveSessionTemplate = async () => {
@@ -85,6 +129,7 @@ export function SettingsView() {
           >
             <TabsList>
               <TabsTrigger value="transcription">Transcription &amp; API</TabsTrigger>
+              <TabsTrigger value="ai">AI Generation</TabsTrigger>
               <TabsTrigger value="audio">Audio &amp; Diagnostics</TabsTrigger>
               <TabsTrigger value="storage">Sessions &amp; Storage</TabsTrigger>
               <TabsTrigger value="appearance">Appearance</TabsTrigger>
@@ -272,6 +317,255 @@ export function SettingsView() {
                   onCheckedChange={(checked) =>
                     void updateSettings({ mockTranscriptionMode: checked })
                   }
+                />
+              </div>
+            </TabsContent>
+
+            {/* AI Generation */}
+            <TabsContent value="ai" className="space-y-5">
+              {error && (
+                <div className="rounded-md border border-danger/30 bg-danger-muted px-3 py-2 text-xs text-danger">
+                  {error}
+                </div>
+              )}
+
+              <div className="rounded-lg border border-border bg-surface p-4 space-y-3.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h2 className="text-xs font-semibold flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 text-accent" />
+                      OpenAI API Key
+                    </h2>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      Stored independently from Deepgram and encrypted via Electron safeStorage.
+                      Only relevant context and recent transcript excerpts are sent during manual
+                      answer generation.
+                    </p>
+                  </div>
+                  <Badge
+                    variant={
+                      settings.mockAiMode
+                        ? 'warning'
+                        : openAiCredentialStatus.hasApiKey
+                          ? 'success'
+                          : 'neutral'
+                    }
+                  >
+                    {settings.mockAiMode
+                      ? 'Mock AI Active'
+                      : openAiCredentialStatus.hasApiKey
+                        ? 'Configured'
+                        : 'Not set'}
+                  </Badge>
+                </div>
+
+                {!openAiCredentialStatus.encryptionAvailable && (
+                  <div className="flex items-start gap-2 rounded-md border border-danger/35 bg-danger-muted px-3 py-2 text-[11px] text-danger">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <span>{openAiCredentialStatus.error}</span>
+                  </div>
+                )}
+
+                {openAiCredentialStatus.hasApiKey && (
+                  <div className="flex items-center justify-between rounded-md border border-border bg-surface-elevated px-3 py-2">
+                    <span className="font-mono text-xs text-foreground">
+                      {openAiCredentialStatus.maskedHint}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={testingOpenAiConnection}
+                        onClick={() => void testOpenAiConnection()}
+                      >
+                        {testingOpenAiConnection ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Wifi className="h-3 w-3" />
+                        )}
+                        Test Connection
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => void handleDeleteOpenAiKey()}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        Remove
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="password"
+                    autoComplete="off"
+                    value={openAiKeyInput}
+                    onChange={(e) => setOpenAiKeyInput(e.target.value)}
+                    placeholder={
+                      openAiCredentialStatus.hasApiKey
+                        ? 'Enter new OpenAI API key to replace…'
+                        : 'Paste your OpenAI API key (sk-…)…'
+                    }
+                    disabled={!openAiCredentialStatus.encryptionAvailable}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') void handleSaveOpenAiKey()
+                    }}
+                  />
+                  <Button
+                    disabled={!openAiKeyInput.trim() || !openAiCredentialStatus.encryptionAvailable}
+                    onClick={() => void handleSaveOpenAiKey()}
+                  >
+                    Save Key
+                  </Button>
+                </div>
+
+                {openAiKeyMessage && (
+                  <p className="text-[11px] text-muted-foreground">{openAiKeyMessage}</p>
+                )}
+
+                {!openAiCredentialStatus.hasApiKey && (
+                  <div className="flex justify-end">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={testingOpenAiConnection}
+                      onClick={() => void testOpenAiConnection()}
+                    >
+                      {testingOpenAiConnection ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Wifi className="h-3 w-3" />
+                      )}
+                      Test Connection
+                    </Button>
+                  </div>
+                )}
+
+                {openAiConnectionTestResult && (
+                  <div
+                    className={`flex items-start gap-2 rounded-md border px-3 py-2 text-[11px] ${
+                      openAiConnectionTestResult.ok
+                        ? 'border-success/30 bg-success/10 text-success'
+                        : 'border-danger/30 bg-danger-muted text-danger'
+                    }`}
+                  >
+                    {openAiConnectionTestResult.ok ? (
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    ) : (
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    )}
+                    <span>
+                      {openAiConnectionTestResult.message}
+                      {openAiConnectionTestResult.latencyMs !== null && (
+                        <span className="ml-1.5 font-mono opacity-80">
+                          ({openAiConnectionTestResult.latencyMs}ms)
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-lg border border-border bg-surface p-4 space-y-4">
+                <div className="space-y-1.5">
+                  <Label>OpenAI Model</Label>
+                  <Select
+                    value={isPresetModel ? settings.openaiModel : '__custom__'}
+                    onValueChange={(value) => {
+                      if (value !== '__custom__') {
+                        setCustomModelDraft(null)
+                        void updateSettings({ openaiModel: value })
+                      } else if (!customModelDraft) {
+                        setCustomModelDraft(settings.openaiModel)
+                      }
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {OPENAI_MODEL_SUGGESTIONS.map((model) => (
+                        <SelectItem key={model.id} value={model.id}>
+                          {model.label} ({model.id})
+                        </SelectItem>
+                      ))}
+                      <SelectItem value="__custom__">Custom model ID…</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[10px] text-muted-foreground">
+                    {OPENAI_MODEL_SUGGESTIONS.find((m) => m.id === settings.openaiModel)
+                      ?.description ?? 'Using a custom OpenAI model identifier.'}
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="custom-openai-model">Model identifier (editable)</Label>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="custom-openai-model"
+                      className="font-mono"
+                      value={displayedModelDraft}
+                      onChange={(e) => setCustomModelDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') void handleSaveCustomModel()
+                      }}
+                      placeholder="e.g., gpt-4.1-mini"
+                    />
+                    <Button
+                      variant="secondary"
+                      disabled={
+                        !displayedModelDraft.trim() ||
+                        displayedModelDraft.trim() === settings.openaiModel
+                      }
+                      onClick={() => void handleSaveCustomModel()}
+                    >
+                      Apply
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-1">
+                  <Label>Default answer length</Label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {ANSWER_LENGTH_ORDER.map((presetId) => {
+                      const preset = ANSWER_LENGTH_PRESETS[presetId]
+                      const active = settings.defaultAnswerLength === presetId
+                      return (
+                        <button
+                          key={presetId}
+                          type="button"
+                          onClick={() => void updateSettings({ defaultAnswerLength: presetId })}
+                          className={`rounded-md border px-3 py-2 text-left transition-colors cursor-pointer ${
+                            active
+                              ? 'border-accent bg-accent-muted text-foreground'
+                              : 'border-border bg-surface-elevated text-muted-foreground hover:border-border-strong hover:text-foreground'
+                          }`}
+                        >
+                          <p className="text-xs font-medium">{preset.label}</p>
+                          <p className="text-[10px] opacity-80">{preset.durationRange}</p>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-warning/30 bg-warning/5 p-4 flex items-center justify-between gap-4">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <Label className="text-foreground">Mock AI mode</Label>
+                    <Badge variant="warning">Testing Only</Badge>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Simulates streamed answers locally without an OpenAI API key. Real OpenAI
+                    requests never fall back to mock mode when they fail.
+                  </p>
+                </div>
+                <Switch
+                  checked={settings.mockAiMode}
+                  onCheckedChange={(checked) => void updateSettings({ mockAiMode: checked })}
                 />
               </div>
             </TabsContent>

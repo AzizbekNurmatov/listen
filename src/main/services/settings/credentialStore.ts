@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { maskApiKey } from '@shared/utils/format'
-import type { CredentialStatus } from '@shared/types/settings'
+import type { CredentialProvider, CredentialStatus } from '@shared/types/settings'
 
 export interface SafeStorageAdapter {
   isEncryptionAvailable: () => boolean
@@ -9,13 +9,27 @@ export interface SafeStorageAdapter {
   decryptString: (encrypted: Buffer) => string
 }
 
+const PROVIDER_FILE_NAME: Record<CredentialProvider, string> = {
+  deepgram: 'deepgram.enc',
+  openai: 'openai.enc'
+}
+
+const PROVIDER_LABEL: Record<CredentialProvider, string> = {
+  deepgram: 'Deepgram',
+  openai: 'OpenAI'
+}
+
 export class CredentialStore {
-  private readonly filePath: string
+  private readonly userDataDir: string
   private readonly safeStorage: SafeStorageAdapter
 
   constructor(userDataDir: string, safeStorage: SafeStorageAdapter) {
-    this.filePath = join(userDataDir, 'deepgram.enc')
+    this.userDataDir = userDataDir
     this.safeStorage = safeStorage
+  }
+
+  private filePathFor(provider: CredentialProvider): string {
+    return join(this.userDataDir, PROVIDER_FILE_NAME[provider])
   }
 
   isEncryptionAvailable(): boolean {
@@ -26,9 +40,10 @@ export class CredentialStore {
     }
   }
 
-  getStatus(): CredentialStatus {
+  getProviderStatus(provider: CredentialProvider): CredentialStatus {
+    const filePath = this.filePathFor(provider)
     const encryptionAvailable = this.isEncryptionAvailable()
-    const exists = existsSync(this.filePath)
+    const exists = existsSync(filePath)
 
     if (!encryptionAvailable) {
       return {
@@ -50,7 +65,7 @@ export class CredentialStore {
     }
 
     try {
-      const apiKey = this.getApiKey()
+      const apiKey = this.getProviderApiKey(provider)
       if (!apiKey) {
         return {
           hasApiKey: false,
@@ -72,39 +87,41 @@ export class CredentialStore {
         maskedHint: null,
         error:
           error instanceof Error
-            ? `Stored credential could not be decrypted: ${error.message}`
-            : 'Stored credential could not be decrypted.'
+            ? `Stored ${PROVIDER_LABEL[provider]} credential could not be decrypted: ${error.message}`
+            : `Stored ${PROVIDER_LABEL[provider]} credential could not be decrypted.`
       }
     }
   }
 
   /**
    * Returns the decrypted API key strictly inside the Electron main process.
-   * Never expose this value directly over IPC.
+   * Never expose this value directly over IPC or write it to logs.
    */
-  getApiKey(): string | null {
-    if (!existsSync(this.filePath)) {
+  getProviderApiKey(provider: CredentialProvider): string | null {
+    const filePath = this.filePathFor(provider)
+    if (!existsSync(filePath)) {
       return null
     }
     if (!this.isEncryptionAvailable()) {
       return null
     }
-    const encrypted = readFileSync(this.filePath)
+    const encrypted = readFileSync(filePath)
     const decrypted = this.safeStorage.decryptString(encrypted).trim()
     return decrypted.length > 0 ? decrypted : null
   }
 
-  setApiKey(rawKey: string): CredentialStatus {
+  setProviderApiKey(provider: CredentialProvider, rawKey: string): CredentialStatus {
     const trimmed = rawKey.trim()
     if (!this.isEncryptionAvailable()) {
       throw new Error(
-        'Secure OS credential encryption (safeStorage) is unavailable. Refusing to store the Deepgram API key in plaintext.'
+        `Secure OS credential encryption (safeStorage) is unavailable. Refusing to store the ${PROVIDER_LABEL[provider]} API key in plaintext.`
       )
     }
 
-    mkdirSync(dirname(this.filePath), { recursive: true })
+    const filePath = this.filePathFor(provider)
+    mkdirSync(dirname(filePath), { recursive: true })
     const encrypted = this.safeStorage.encryptString(trimmed)
-    writeFileSync(this.filePath, encrypted, { mode: 0o600 })
+    writeFileSync(filePath, encrypted, { mode: 0o600 })
 
     return {
       hasApiKey: true,
@@ -114,9 +131,10 @@ export class CredentialStore {
     }
   }
 
-  deleteApiKey(): CredentialStatus {
-    if (existsSync(this.filePath)) {
-      unlinkSync(this.filePath)
+  deleteProviderApiKey(provider: CredentialProvider): CredentialStatus {
+    const filePath = this.filePathFor(provider)
+    if (existsSync(filePath)) {
+      unlinkSync(filePath)
     }
     return {
       hasApiKey: false,
@@ -124,5 +142,22 @@ export class CredentialStore {
       maskedHint: null,
       error: null
     }
+  }
+
+  // Backwards-compatible Deepgram helpers
+  getStatus(): CredentialStatus {
+    return this.getProviderStatus('deepgram')
+  }
+
+  getApiKey(): string | null {
+    return this.getProviderApiKey('deepgram')
+  }
+
+  setApiKey(rawKey: string): CredentialStatus {
+    return this.setProviderApiKey('deepgram', rawKey)
+  }
+
+  deleteApiKey(): CredentialStatus {
+    return this.deleteProviderApiKey('deepgram')
   }
 }

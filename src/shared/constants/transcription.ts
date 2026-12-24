@@ -1,3 +1,5 @@
+import { AI_DEFAULTS } from './ai'
+
 export const TRANSCRIPTION_DEFAULTS = {
   provider: 'deepgram',
   model: 'nova-3',
@@ -54,5 +56,7 @@ export const DEFAULT_APP_SETTINGS = {
   enableSystemAudio: true,
   endpointingMs: TRANSCRIPTION_DEFAULTS.defaultEndpointingMs,
   mockTranscriptionMode: false,
-  defaultAnswerLength: 'standard' as const
+  defaultAnswerLength: 'standard' as const,
+  openaiModel: AI_DEFAULTS.defaultModel,
+  mockAiMode: false
 }

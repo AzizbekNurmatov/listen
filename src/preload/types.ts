@@ -1,4 +1,12 @@
 import type { CaptureCommand } from '../shared/constants/ipc'
+import type {
+  AiConnectionTestResult,
+  AiNormalizedError,
+  AiStreamEvent,
+  GenerateAnswerRequest,
+  GeneratedAnswerRecord,
+  RegenerateAnswerRequest
+} from '../shared/types/ai'
 import type { AudioChunkPayload } from '../shared/types/audio'
 import type {
   ContextItem,
@@ -45,6 +53,10 @@ export interface CueBridge {
     setApiKey: (apiKey: string) => Promise<CredentialStatus>
     deleteApiKey: () => Promise<CredentialStatus>
     testConnection: () => Promise<ConnectionTestResult>
+    getOpenAiStatus: () => Promise<CredentialStatus>
+    setOpenAiApiKey: (apiKey: string) => Promise<CredentialStatus>
+    deleteOpenAiApiKey: () => Promise<CredentialStatus>
+    testOpenAiConnection: () => Promise<AiConnectionTestResult>
   }
 
   sessions: {
@@ -90,6 +102,23 @@ export interface CueBridge {
     }) => Promise<ParseDocumentBufferResponse>
   }
 
+  ai: {
+    generate: (
+      request: GenerateAnswerRequest
+    ) => Promise<
+      | { ok: true; answer: GeneratedAnswerRecord }
+      | { ok: false; error: AiNormalizedError }
+    >
+    regenerate: (
+      request: RegenerateAnswerRequest
+    ) => Promise<
+      | { ok: true; answer: GeneratedAnswerRecord }
+      | { ok: false; error: AiNormalizedError }
+    >
+    cancel: (answerId?: string) => Promise<boolean>
+    listAnswers: (sessionId: string | null) => Promise<GeneratedAnswerRecord[]>
+  }
+
   events: {
     onSessionState: (listener: (state: ActiveSessionState) => void) => Unsubscribe
     onSessionsListUpdated: (listener: (sessions: SessionRecord[]) => void) => Unsubscribe
@@ -98,6 +127,7 @@ export interface CueBridge {
     onTranscriptionStatus: (listener: (statuses: SourceTranscriptionStatus[]) => void) => Unsubscribe
     onCaptureCommand: (listener: (command: CaptureCommand) => void) => Unsubscribe
     onContextUpdated: (listener: (event: ContextUpdatedEvent) => void) => Unsubscribe
+    onAiStream: (listener: (event: AiStreamEvent) => void) => Unsubscribe
   }
 }
 

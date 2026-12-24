@@ -2,6 +2,8 @@ import type { AnswerLengthPreset } from './context'
 
 export type AppearanceMode = 'dark' | 'light' | 'system'
 
+export type CredentialProvider = 'deepgram' | 'openai'
+
 export interface AppSettings {
   language: string
   retainTranscripts: boolean
@@ -14,6 +16,8 @@ export interface AppSettings {
   endpointingMs: number
   mockTranscriptionMode: boolean
   defaultAnswerLength: AnswerLengthPreset
+  openaiModel: string
+  mockAiMode: boolean
 }
 
 export interface CredentialStatus {

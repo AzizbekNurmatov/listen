@@ -1,5 +1,12 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { IPC_CHANNELS } from '@shared/constants/ipc'
+import type {
+  AiConnectionTestResult,
+  AiNormalizedError,
+  GenerateAnswerRequest,
+  GeneratedAnswerRecord,
+  RegenerateAnswerRequest
+} from '@shared/types/ai'
 import type { AudioChunkPayload } from '@shared/types/audio'
 import type {
   ContextItem,
@@ -56,7 +63,19 @@ const bridge: CueBridge = {
     deleteApiKey: () =>
       ipcRenderer.invoke(IPC_CHANNELS.CREDENTIALS_DELETE_API_KEY) as Promise<CredentialStatus>,
     testConnection: () =>
-      ipcRenderer.invoke(IPC_CHANNELS.CREDENTIALS_TEST_CONNECTION) as Promise<ConnectionTestResult>
+      ipcRenderer.invoke(IPC_CHANNELS.CREDENTIALS_TEST_CONNECTION) as Promise<ConnectionTestResult>,
+    getOpenAiStatus: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.CREDENTIALS_GET_OPENAI_STATUS) as Promise<CredentialStatus>,
+    setOpenAiApiKey: (apiKey: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.CREDENTIALS_SET_OPENAI_KEY, {
+        apiKey
+      }) as Promise<CredentialStatus>,
+    deleteOpenAiApiKey: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.CREDENTIALS_DELETE_OPENAI_KEY) as Promise<CredentialStatus>,
+    testOpenAiConnection: () =>
+      ipcRenderer.invoke(
+        IPC_CHANNELS.CREDENTIALS_TEST_OPENAI_CONNECTION
+      ) as Promise<AiConnectionTestResult>
   },
 
   sessions: {
@@ -141,6 +160,25 @@ const bridge: CueBridge = {
       ) as Promise<ParseDocumentBufferResponse>
   },
 
+  ai: {
+    generate: (request: GenerateAnswerRequest) =>
+      ipcRenderer.invoke(IPC_CHANNELS.AI_GENERATE_ANSWER, request) as Promise<
+        | { ok: true; answer: GeneratedAnswerRecord }
+        | { ok: false; error: AiNormalizedError }
+      >,
+    regenerate: (request: RegenerateAnswerRequest) =>
+      ipcRenderer.invoke(IPC_CHANNELS.AI_REGENERATE_ANSWER, request) as Promise<
+        | { ok: true; answer: GeneratedAnswerRecord }
+        | { ok: false; error: AiNormalizedError }
+      >,
+    cancel: (answerId?: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.AI_CANCEL_GENERATION, { answerId }) as Promise<boolean>,
+    listAnswers: (sessionId: string | null) =>
+      ipcRenderer.invoke(IPC_CHANNELS.AI_LIST_ANSWERS, { sessionId }) as Promise<
+        GeneratedAnswerRecord[]
+      >
+  },
+
   events: {
     onSessionState: (listener) => subscribe(IPC_CHANNELS.EVENT_SESSION_STATE, listener),
     onSessionsListUpdated: (listener) =>
@@ -150,7 +188,8 @@ const bridge: CueBridge = {
     onTranscriptionStatus: (listener) =>
       subscribe(IPC_CHANNELS.EVENT_TRANSCRIPTION_STATUS, listener),
     onCaptureCommand: (listener) => subscribe(IPC_CHANNELS.EVENT_CAPTURE_COMMAND, listener),
-    onContextUpdated: (listener) => subscribe(IPC_CHANNELS.EVENT_CONTEXT_UPDATED, listener)
+    onContextUpdated: (listener) => subscribe(IPC_CHANNELS.EVENT_CONTEXT_UPDATED, listener),
+    onAiStream: (listener) => subscribe(IPC_CHANNELS.EVENT_AI_STREAM, listener)
   }
 }
 

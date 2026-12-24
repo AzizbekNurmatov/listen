@@ -74,7 +74,9 @@ export const settingsUpdateSchema = z
       .min(TRANSCRIPTION_DEFAULTS.minEndpointingMs)
       .max(TRANSCRIPTION_DEFAULTS.maxEndpointingMs),
     mockTranscriptionMode: z.boolean(),
-    defaultAnswerLength: answerLengthPresetSchema
+    defaultAnswerLength: answerLengthPresetSchema,
+    openaiModel: z.string().trim().min(1).max(120),
+    mockAiMode: z.boolean()
   })
   .partial()
 
@@ -162,4 +164,31 @@ export const parseDocumentBufferSchema = z.object({
     (value) => value instanceof Uint8Array || value instanceof ArrayBuffer,
     'Document data must be a Uint8Array or ArrayBuffer'
   )
+})
+
+export const questionSourceTypeSchema = z.enum([
+  'latest_interviewer',
+  'selected_transcript',
+  'manual_question'
+])
+
+export const generateAnswerSchema = z.object({
+  sessionId: z.string().uuid().nullable(),
+  questionSource: questionSourceTypeSchema,
+  manualQuestion: z.string().trim().max(4_000).optional(),
+  selectedTranscriptEntryId: z.string().min(1).max(160).optional(),
+  answerLengthOverride: answerLengthPresetSchema.optional()
+})
+
+export const regenerateAnswerSchema = z.object({
+  answerId: z.string().uuid(),
+  answerLengthOverride: answerLengthPresetSchema.optional()
+})
+
+export const cancelGenerationSchema = z.object({
+  answerId: z.string().uuid().optional()
+})
+
+export const listAnswersSchema = z.object({
+  sessionId: z.string().uuid().nullable()
 })

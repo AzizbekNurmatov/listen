@@ -19,6 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const setActiveView = useAppStore((s) => s.setActiveView)
   const sessionStatus = useSessionStore((s) => s.activeSession.status)
   const mockMode = useSettingsStore((s) => s.settings.mockTranscriptionMode)
+  const mockAiMode = useSettingsStore((s) => s.settings.mockAiMode)
 
   const isSessionLive = sessionStatus === 'active' || sessionStatus === 'starting'
   const isSessionPaused = sessionStatus === 'paused'
@@ -34,7 +35,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="text-[13px] font-semibold tracking-tight">{APP_NAME}</span>
           {mockMode && (
             <Badge variant="warning" className="titlebar-no-drag ml-1">
-              Mock Mode
+              Mock Audio
+            </Badge>
+          )}
+          {mockAiMode && (
+            <Badge variant="warning" className="titlebar-no-drag">
+              Mock AI
             </Badge>
           )}
         </div>

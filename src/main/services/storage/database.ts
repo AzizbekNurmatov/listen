@@ -3,6 +3,13 @@ import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { DEFAULT_APP_SETTINGS } from '@shared/constants/transcription'
 import type {
+  AiErrorCode,
+  AiProviderId,
+  AnswerGenerationStatus,
+  GeneratedAnswerRecord,
+  QuestionSourceType
+} from '@shared/types/ai'
+import type {
   AnswerLengthPreset,
   ContextCategory,
   ContextItem,
@@ -62,6 +69,59 @@ interface SessionContextMetadataRow {
   interview_type: string
   answer_length_override: string | null
   updated_at: string
+}
+
+interface GeneratedAnswerRow {
+  id: string
+  session_id: string | null
+  question_text: string
+  question_source: string
+  source_transcript_entry_id: string | null
+  answer_text: string
+  answer_length: string
+  provider: string
+  model: string
+  status: string
+  is_partial: number
+  is_mock: number
+  error_code: string | null
+  error_message: string | null
+  context_warnings_json: string | null
+  created_at: string
+  completed_at: string | null
+}
+
+function mapGeneratedAnswerRow(row: GeneratedAnswerRow): GeneratedAnswerRecord {
+  let contextWarnings: string[] = []
+  if (row.context_warnings_json) {
+    try {
+      const parsed = JSON.parse(row.context_warnings_json)
+      if (Array.isArray(parsed)) {
+        contextWarnings = parsed.filter((v): v is string => typeof v === 'string')
+      }
+    } catch {
+      contextWarnings = []
+    }
+  }
+  return {
+    id: row.id,
+    sessionId: row.session_id,
+    questionText: row.question_text,
+    questionSource: row.question_source as QuestionSourceType,
+    sourceTranscriptEntryId: row.source_transcript_entry_id,
+    answerText: row.answer_text,
+    answerLength: row.answer_length as AnswerLengthPreset,
+    provider: row.provider as AiProviderId,
+    model: row.model,
+    status: row.status as AnswerGenerationStatus,
+    isPartial: row.is_partial === 1,
+    isMock: row.is_mock === 1,
+    errorCode: (row.error_code as AiErrorCode | null) ?? null,
+    errorMessage: row.error_message,
+    contextWarnings,
+    createdAt: row.created_at,
+    completedAt: row.completed_at
+  }
 }
 
 function mapContextItemRow(row: ContextItemRow): ContextItem {
@@ -232,6 +292,30 @@ export class CueDatabase {
         updated_at TEXT NOT NULL,
         FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE
       );
+
+      CREATE TABLE IF NOT EXISTS generated_answers (
+        id TEXT PRIMARY KEY,
+        session_id TEXT,
+        question_text TEXT NOT NULL,
+        question_source TEXT NOT NULL,
+        source_transcript_entry_id TEXT,
+        answer_text TEXT NOT NULL,
+        answer_length TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        model TEXT NOT NULL,
+        status TEXT NOT NULL,
+        is_partial INTEGER NOT NULL DEFAULT 0,
+        is_mock INTEGER NOT NULL DEFAULT 0,
+        error_code TEXT,
+        error_message TEXT,
+        context_warnings_json TEXT,
+        created_at TEXT NOT NULL,
+        completed_at TEXT,
+        FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_answers_session_created
+        ON generated_answers (session_id, created_at DESC);
     `)
   }
 
@@ -547,6 +631,62 @@ export class CueDatabase {
       throw new Error(`Failed to read session context metadata for ${meta.sessionId}`)
     }
     return saved
+  }
+
+  saveGeneratedAnswer(answer: GeneratedAnswerRecord): GeneratedAnswerRecord {
+    const stmt = this.db.prepare(`
+      INSERT OR REPLACE INTO generated_answers (
+        id, session_id, question_text, question_source, source_transcript_entry_id,
+        answer_text, answer_length, provider, model, status, is_partial, is_mock,
+        error_code, error_message, context_warnings_json, created_at, completed_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `)
+    stmt.run(
+      answer.id,
+      answer.sessionId,
+      answer.questionText,
+      answer.questionSource,
+      answer.sourceTranscriptEntryId,
+      answer.answerText,
+      answer.answerLength,
+      answer.provider,
+      answer.model,
+      answer.status,
+      answer.isPartial ? 1 : 0,
+      answer.isMock ? 1 : 0,
+      answer.errorCode,
+      answer.errorMessage,
+      answer.contextWarnings.length > 0 ? JSON.stringify(answer.contextWarnings) : null,
+      answer.createdAt,
+      answer.completedAt
+    )
+    const saved = this.getGeneratedAnswer(answer.id)
+    if (!saved) {
+      throw new Error(`Failed to read saved generated answer ${answer.id}`)
+    }
+    return saved
+  }
+
+  getGeneratedAnswer(id: string): GeneratedAnswerRecord | null {
+    const stmt = this.db.prepare('SELECT * FROM generated_answers WHERE id = ?')
+    const row = stmt.get(id) as unknown as GeneratedAnswerRow | undefined
+    return row ? mapGeneratedAnswerRow(row) : null
+  }
+
+  listGeneratedAnswers(sessionId: string | null): GeneratedAnswerRecord[] {
+    if (sessionId === null) {
+      const stmt = this.db.prepare(
+        'SELECT * FROM generated_answers WHERE session_id IS NULL ORDER BY created_at DESC'
+      )
+      const rows = stmt.all() as unknown as GeneratedAnswerRow[]
+      return rows.map(mapGeneratedAnswerRow)
+    }
+    const stmt = this.db.prepare(
+      'SELECT * FROM generated_answers WHERE session_id = ? ORDER BY created_at DESC'
+    )
+    const rows = stmt.all(sessionId) as unknown as GeneratedAnswerRow[]
+    return rows.map(mapGeneratedAnswerRow)
   }
 
   close(): void {
