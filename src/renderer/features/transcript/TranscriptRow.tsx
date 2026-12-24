@@ -1,3 +1,4 @@
+import { Sparkles } from 'lucide-react'
 import { formatDurationMs } from '@shared/utils/format'
 import {
   SPEAKER_LABEL,
@@ -7,16 +8,40 @@ import {
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 
-export function TranscriptRow({ entry }: { entry: TranscriptEntry }) {
+interface TranscriptRowProps {
+  entry: TranscriptEntry
+  selected?: boolean
+  onSelect?: (entryId: string) => void
+  onGenerateForEntry?: (entryId: string) => void
+}
+
+export function TranscriptRow({
+  entry,
+  selected = false,
+  onSelect,
+  onGenerateForEntry
+}: TranscriptRowProps) {
   const isSelf = entry.source === 'microphone'
 
   return (
     <article
+      onClick={() => onSelect?.(entry.id)}
+      role={onSelect ? 'button' : undefined}
+      tabIndex={onSelect ? 0 : undefined}
+      onKeyDown={(e) => {
+        if (onSelect && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault()
+          onSelect(entry.id)
+        }
+      }}
       className={cn(
         'group rounded-md border px-3.5 py-2.5 transition-colors',
-        isSelf
-          ? 'border-accent/20 bg-accent-muted/40'
-          : 'border-border/70 bg-surface/70',
+        onSelect && 'cursor-pointer',
+        selected
+          ? 'border-accent bg-accent-muted/55 ring-1 ring-accent/35'
+          : isSelf
+            ? 'border-accent/20 bg-accent-muted/30 hover:border-accent/45'
+            : 'border-border/70 bg-surface/70 hover:border-border-strong',
         entry.isUtteranceEnd && 'mb-3'
       )}
     >
@@ -27,12 +52,37 @@ export function TranscriptRow({ entry }: { entry: TranscriptEntry }) {
         <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
           {formatDurationMs(entry.startTimeMs)}
         </span>
-        {entry.isUtteranceEnd && (
-          <span
-            className="ml-auto h-1 w-1 rounded-full bg-muted-foreground/35"
-            title="Utterance end"
-          />
+        {selected && (
+          <Badge variant="accent" className="text-[10px]">
+            Selected
+          </Badge>
         )}
+
+        <div className="ml-auto flex items-center gap-2">
+          {onGenerateForEntry && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onGenerateForEntry(entry.id)
+              }}
+              className={cn(
+                'inline-flex items-center gap-1 rounded border border-border bg-surface-elevated px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition-opacity hover:border-accent/50 hover:text-foreground cursor-pointer',
+                selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+              )}
+              title="Generate answer using this transcript segment"
+            >
+              <Sparkles className="h-2.5 w-2.5 text-accent" />
+              Answer
+            </button>
+          )}
+          {entry.isUtteranceEnd && (
+            <span
+              className="h-1 w-1 rounded-full bg-muted-foreground/35"
+              title="Utterance end"
+            />
+          )}
+        </div>
       </div>
       <p className="text-[13px] leading-relaxed text-foreground whitespace-pre-wrap break-words">
         {entry.text}

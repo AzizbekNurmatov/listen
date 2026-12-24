@@ -1,4 +1,5 @@
-import type { PreSessionContextDraft } from './context'
+import type { GeneratedAnswerRecord } from './ai'
+import type { PreSessionContextDraft, SessionContextMetadata } from './context'
 
 export type SessionStatus =
   | 'idle'
@@ -55,4 +56,6 @@ export interface RenameSessionRequest {
 export interface SessionDetailResponse {
   session: SessionRecord
   transcripts: import('./transcript').TranscriptEntry[]
+  answers?: GeneratedAnswerRecord[]
+  contextMetadata?: SessionContextMetadata | null
 }

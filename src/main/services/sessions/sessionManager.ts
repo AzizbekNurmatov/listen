@@ -109,7 +109,9 @@ export class SessionManager {
     const session = this.db.getSession(sessionId)
     if (!session) return null
     const transcripts = this.db.getSessionTranscripts(sessionId)
-    return { session, transcripts }
+    const answers = this.db.listGeneratedAnswers(sessionId)
+    const contextMetadata = this.db.getSessionContextMetadata(sessionId)
+    return { session, transcripts, answers, contextMetadata }
   }
 
   async start(request: StartSessionRequest): Promise<ActiveSessionState> {

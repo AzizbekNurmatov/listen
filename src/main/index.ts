@@ -12,6 +12,7 @@ import { CredentialStore } from './services/settings/credentialStore'
 import { SettingsService } from './services/settings/settingsService'
 import { CueDatabase } from './services/storage/database'
 import { testDeepgramConnection } from './services/transcription/deepgramConnectionTest'
+import { listTranscriptFixtures } from './services/transcription/transcriptFixtures'
 import { TranscriptionManager } from './services/transcription/transcriptionManager'
 
 let mainWindow: BrowserWindow | null = null
@@ -117,6 +118,7 @@ app.whenReady().then(() => {
     settingsService,
     credentialStore,
     contextService,
+    getTranscriptEntries: (sessionId) => transcriptionManager.getSessionTranscriptEntries(sessionId),
     onStreamEvent: (event) => sendToRenderer(IPC_CHANNELS.EVENT_AI_STREAM, event)
   })
 
@@ -143,7 +145,10 @@ app.whenReady().then(() => {
     onAudioSourceError: (sessionId, source, error, code) =>
       transcriptionManager.handleAudioSourceError(sessionId, source, error, code),
     testDeepgramConnection,
-    getTranscriptionStatuses: () => transcriptionManager.getStatuses()
+    getTranscriptionStatuses: () => transcriptionManager.getStatuses(),
+    listTranscriptFixtures,
+    injectTranscriptFixture: (sessionId, fixtureId) =>
+      transcriptionManager.injectFixture(sessionId, fixtureId)
   })
 
   mainWindow = createWindow()

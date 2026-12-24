@@ -35,7 +35,9 @@ import type {
 import type {
   AudioSource,
   SourceTranscriptionStatus,
-  TranscriptEvent
+  TranscriptEntry,
+  TranscriptEvent,
+  TranscriptFixtureSummary
 } from '../shared/types/transcript'
 
 export type Unsubscribe = () => void
@@ -85,6 +87,8 @@ export interface CueBridge {
 
   transcription: {
     getStatus: () => Promise<SourceTranscriptionStatus[]>
+    listFixtures: () => Promise<TranscriptFixtureSummary[]>
+    injectFixture: (sessionId: string, fixtureId: string) => Promise<TranscriptEntry[]>
   }
 
   context: {

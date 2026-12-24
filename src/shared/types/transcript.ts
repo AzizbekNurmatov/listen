@@ -59,3 +59,10 @@ export const SPEAKER_LABEL: Record<SpeakerRole, string> = {
   interviewer: 'Interviewer',
   self: 'You'
 }
+
+export interface TranscriptFixtureSummary {
+  id: string
+  label: string
+  description: string
+  turnCount: number
+}

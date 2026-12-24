@@ -8,6 +8,7 @@ import {
   createContextItemSchema,
   deleteContextItemSchema,
   generateAnswerSchema,
+  injectFixtureSchema,
   listAnswersSchema,
   parseDocumentBufferSchema,
   regenerateAnswerSchema,
@@ -25,7 +26,12 @@ import type {
   PickAndParseDocumentResponse
 } from '@shared/types/context'
 import type { AppRuntimeInfo, ConnectionTestResult } from '@shared/types/settings'
-import type { AudioSource, SourceTranscriptionStatus } from '@shared/types/transcript'
+import type {
+  AudioSource,
+  SourceTranscriptionStatus,
+  TranscriptEntry,
+  TranscriptFixtureSummary
+} from '@shared/types/transcript'
 import type { AnswerGenerationService } from '../services/ai/answerGenerationService'
 import { AiProviderError } from '../services/ai/aiProvider'
 import { MockAiProvider } from '../services/ai/mockAiProvider'
@@ -59,6 +65,8 @@ export interface IpcDependencies {
   testDeepgramConnection?: (apiKey: string) => Promise<ConnectionTestResult>
   testOpenAiConnection?: (apiKey: string, model: string) => Promise<AiConnectionTestResult>
   getTranscriptionStatuses?: () => SourceTranscriptionStatus[]
+  listTranscriptFixtures?: () => TranscriptFixtureSummary[]
+  injectTranscriptFixture?: (sessionId: string, fixtureId: string) => TranscriptEntry[]
 }
 
 export function registerIpcHandlers(deps: IpcDependencies): void {
@@ -196,6 +204,18 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
 
   ipcMain.handle(IPC_CHANNELS.TRANSCRIPTION_GET_STATUS, () => {
     return deps.getTranscriptionStatuses ? deps.getTranscriptionStatuses() : []
+  })
+
+  ipcMain.handle(IPC_CHANNELS.TRANSCRIPTION_LIST_FIXTURES, () => {
+    return deps.listTranscriptFixtures ? deps.listTranscriptFixtures() : []
+  })
+
+  ipcMain.handle(IPC_CHANNELS.TRANSCRIPTION_INJECT_FIXTURE, (_event, rawInput: unknown) => {
+    const parsed = injectFixtureSchema.parse(rawInput)
+    if (!deps.injectTranscriptFixture) {
+      throw new Error('Transcript fixture injection is not available.')
+    }
+    return deps.injectTranscriptFixture(parsed.sessionId, parsed.fixtureId)
   })
 
   ipcMain.handle(IPC_CHANNELS.CONTEXT_LIST_PERSISTENT, () => contextService.listPersistentItems())

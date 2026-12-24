@@ -31,7 +31,12 @@ import type {
   CredentialStatus,
   SystemAudioSource
 } from '@shared/types/settings'
-import type { AudioSource, SourceTranscriptionStatus } from '@shared/types/transcript'
+import type {
+  AudioSource,
+  SourceTranscriptionStatus,
+  TranscriptEntry,
+  TranscriptFixtureSummary
+} from '@shared/types/transcript'
 import type { CueBridge, Unsubscribe } from './types'
 
 function subscribe<T>(channel: string, listener: (payload: T) => void): Unsubscribe {
@@ -124,7 +129,16 @@ const bridge: CueBridge = {
     getStatus: () =>
       ipcRenderer.invoke(IPC_CHANNELS.TRANSCRIPTION_GET_STATUS) as Promise<
         SourceTranscriptionStatus[]
-      >
+      >,
+    listFixtures: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.TRANSCRIPTION_LIST_FIXTURES) as Promise<
+        TranscriptFixtureSummary[]
+      >,
+    injectFixture: (sessionId: string, fixtureId: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.TRANSCRIPTION_INJECT_FIXTURE, {
+        sessionId,
+        fixtureId
+      }) as Promise<TranscriptEntry[]>
   },
 
   context: {

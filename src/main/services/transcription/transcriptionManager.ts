@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto'
 import { TRANSCRIPTION_DEFAULTS } from '@shared/constants/transcription'
 import type { SessionMode } from '@shared/types/session'
 import type {
   AudioSource,
   SourceTranscriptionStatus,
+  TranscriptEntry,
   TranscriptEvent
 } from '@shared/types/transcript'
 import type { TranscriptEventBus } from '../events/transcriptEventBus'
@@ -16,6 +18,7 @@ import {
   type WebSocketFactory
 } from './deepgramStream'
 import { MockTranscriptionProvider } from './mockTranscriptionProvider'
+import { getTranscriptFixtureById } from './transcriptFixtures'
 import { TranscriptProcessor } from './transcriptProcessor'
 
 export interface TranscriptionManagerCallbacks {
@@ -72,6 +75,7 @@ export class TranscriptionManager implements SessionTranscriptionHooks {
   private retainTranscripts = true
   private activeMode: SessionMode = 'live'
   private lifecycleSeq = 0
+  private readonly sessionEntriesCache = new Map<string, TranscriptEntry[]>()
 
   constructor(
     db: CueDatabase,
@@ -93,6 +97,96 @@ export class TranscriptionManager implements SessionTranscriptionHooks {
     return [{ ...this.statuses.system }, { ...this.statuses.microphone }]
   }
 
+  /**
+   * Returns finalized transcript entries for a session, preferring the live in-memory
+   * buffer (so generation works even when transcript retention is disabled).
+   */
+  getSessionTranscriptEntries(sessionId: string): TranscriptEntry[] {
+    const cached = this.sessionEntriesCache.get(sessionId)
+    if (cached && cached.length > 0) {
+      return [...cached]
+    }
+    return this.db.getSessionTranscripts(sessionId)
+  }
+
+  /**
+   * Injects a prerecorded interview transcript fixture into a session for testing
+   * transcript-based answer generation without live audio or Deepgram credentials.
+   */
+  injectFixture(sessionId: string, fixtureId: string): TranscriptEntry[] {
+    const session = this.db.getSession(sessionId)
+    if (!session) {
+      throw new Error(`Session "${sessionId}" does not exist.`)
+    }
+    const fixture = getTranscriptFixtureById(fixtureId)
+    if (!fixture) {
+      throw new Error(`Unknown transcript fixture "${fixtureId}".`)
+    }
+
+    const existing = this.getSessionTranscriptEntries(sessionId)
+    let cursorMs = existing.length > 0 ? existing[existing.length - 1].endTimeMs + 500 : 0
+    const created: TranscriptEntry[] = []
+
+    for (const turn of fixture.turns) {
+      cursorMs += turn.gapBeforeMs
+      const startTimeMs = cursorMs
+      const endTimeMs = startTimeMs + turn.durationMs
+      cursorMs = endTimeMs
+
+      const entry: TranscriptEntry = {
+        id: `fixture-${randomUUID()}`,
+        sessionId,
+        source: turn.speaker === 'interviewer' ? 'system' : 'microphone',
+        speaker: turn.speaker,
+        text: turn.text,
+        startTimeMs,
+        endTimeMs,
+        isFinal: true,
+        isUtteranceEnd: true,
+        createdAt: new Date().toISOString()
+      }
+
+      if (session.retainTranscripts) {
+        this.db.insertTranscriptEntry(entry)
+      }
+      this.appendToCache(entry)
+      this.eventBus.emitFinalTranscript(entry)
+      this.eventBus.emitUtteranceEnd({
+        sessionId,
+        source: entry.source,
+        entry
+      })
+      this.callbacks.onTranscriptEvent?.({ type: 'final', entry })
+      created.push(entry)
+    }
+
+    return created
+  }
+
+  private appendToCache(entry: TranscriptEntry): void {
+    const existing = this.sessionEntriesCache.get(entry.sessionId) ?? []
+    const idx = existing.findIndex((item) => item.id === entry.id)
+    if (idx !== -1) {
+      existing[idx] = entry
+    } else {
+      existing.push(entry)
+      existing.sort((a, b) => {
+        if (a.startTimeMs !== b.startTimeMs) return a.startTimeMs - b.startTimeMs
+        return a.createdAt.localeCompare(b.createdAt)
+      })
+    }
+    this.sessionEntriesCache.set(entry.sessionId, existing)
+  }
+
+  private markUtteranceEndInCache(sessionId: string, entryId: string): void {
+    const existing = this.sessionEntriesCache.get(sessionId)
+    if (!existing) return
+    const target = existing.find((item) => item.id === entryId)
+    if (target) {
+      target.isUtteranceEnd = true
+    }
+  }
+
   async startSession(params: {
     sessionId: string
     mode: SessionMode
@@ -106,6 +200,7 @@ export class TranscriptionManager implements SessionTranscriptionHooks {
     this.activeSessionId = params.sessionId
     this.retainTranscripts = params.retainTranscripts
     this.activeMode = params.mode
+    this.sessionEntriesCache.set(params.sessionId, [])
     this.processor.reset(params.sessionId)
     this.callbacks.onTranscriptEvent?.({ type: 'reset', sessionId: params.sessionId })
 
@@ -274,6 +369,7 @@ export class TranscriptionManager implements SessionTranscriptionHooks {
         if (this.retainTranscripts) {
           this.db.insertTranscriptEntry(event.entry)
         }
+        this.appendToCache(event.entry)
         this.eventBus.emitFinalTranscript(event.entry)
         if (event.entry.isUtteranceEnd) {
           this.eventBus.emitUtteranceEnd({
@@ -286,6 +382,7 @@ export class TranscriptionManager implements SessionTranscriptionHooks {
         if (this.retainTranscripts) {
           this.db.markEntryUtteranceEnd(event.entryId)
         }
+        this.markUtteranceEndInCache(event.sessionId, event.entryId)
         const entry = this.processor.getEntryById(event.source, event.entryId)
         if (entry) {
           this.eventBus.emitUtteranceEnd({

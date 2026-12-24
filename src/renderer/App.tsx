@@ -7,6 +7,7 @@ import { SessionHistoryView } from '@/features/sessions/SessionHistoryView'
 import { SettingsView } from '@/features/settings/SettingsView'
 import { dualAudioCaptureManager } from '@/features/audio/dualAudioCaptureManager'
 import { useAppStore } from '@/stores/useAppStore'
+import { useAssistantStore } from '@/stores/useAssistantStore'
 import { useContextStore } from '@/stores/useContextStore'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 import { useSessionStore } from '@/stores/useSessionStore'
@@ -28,6 +29,10 @@ export function App() {
   const loadPersistentContext = useContextStore((s) => s.loadPersistent)
   const loadSessionContext = useContextStore((s) => s.loadSessionContext)
   const handleContextUpdatedEvent = useContextStore((s) => s.handleContextUpdatedEvent)
+  const applyAiStreamEvent = useAssistantStore((s) => s.applyStreamEvent)
+  const loadAnswers = useAssistantStore((s) => s.loadAnswers)
+  const resetAssistantForSession = useAssistantStore((s) => s.resetForSession)
+  const clearTranscript = useTranscriptStore((s) => s.clear)
 
   // Initial hydration + IPC event subscriptions
   useEffect(() => {
@@ -48,6 +53,7 @@ export function App() {
       window.cue.events.onContextUpdated((event) => {
         void handleContextUpdatedEvent(event, useSessionStore.getState().activeSession.sessionId)
       }),
+      window.cue.events.onAiStream(applyAiStreamEvent),
       window.cue.events.onCaptureCommand((command) => {
         if (command.action === 'start') {
           void dualAudioCaptureManager.startSessionCapture({
@@ -82,6 +88,7 @@ export function App() {
     loadStatuses,
     loadPersistentContext,
     handleContextUpdatedEvent,
+    applyAiStreamEvent,
     applyActiveState,
     applySessionsList,
     applyExternalSettings,
@@ -91,7 +98,18 @@ export function App() {
 
   useEffect(() => {
     void loadSessionContext(activeSessionId)
-  }, [activeSessionId, loadSessionContext])
+    void loadAnswers(activeSessionId)
+    resetAssistantForSession()
+    if (activeSessionId && useTranscriptStore.getState().sessionId !== activeSessionId) {
+      clearTranscript()
+    }
+  }, [
+    activeSessionId,
+    loadSessionContext,
+    loadAnswers,
+    resetAssistantForSession,
+    clearTranscript
+  ])
 
   // Apply theme class to document root
   useEffect(() => {

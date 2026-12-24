@@ -29,6 +29,8 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { LiveTranscriptPanel } from '@/features/transcript/LiveTranscriptPanel'
+import { AssistantPanel } from '@/features/assistant/AssistantPanel'
+import { SessionContextDrawer } from '@/features/assistant/SessionContextDrawer'
 import { StartSessionDialog } from './StartSessionDialog'
 
 function sessionStatusBadge(status: SessionStatus) {
@@ -89,6 +91,7 @@ export function LiveSessionView() {
 
   const settings = useSettingsStore((s) => s.settings)
   const credentialStatus = useSettingsStore((s) => s.credentialStatus)
+  const openAiStatus = useSettingsStore((s) => s.openAiCredentialStatus)
 
   const transcriptionStatuses = useTranscriptStore((s) => s.statuses)
   const audioSnapshots = useAudioStore((s) => s.snapshots)
@@ -144,21 +147,30 @@ export function LiveSessionView() {
   const anyTxConnected = micTx.state === 'connected' || sysTx.state === 'connected'
   const anyTxError = micTx.state === 'error' || sysTx.state === 'error'
   const anyTxReconnecting = micTx.state === 'reconnecting' || sysTx.state === 'reconnecting'
-  const deepgramLabel = settings.mockTranscriptionMode
-    ? 'Mock Mode'
-    : anyTxConnected && anyTxError
-      ? 'Degraded'
-      : anyTxConnected
-        ? 'Connected'
-        : anyTxReconnecting
-          ? 'Reconnecting'
-          : anyTxError
-            ? 'Error'
-            : micTx.state === 'connecting' || sysTx.state === 'connecting'
-              ? 'Connecting'
-              : credentialStatus.hasApiKey
-                ? 'Ready'
-                : 'No API Key'
+  const deepgramLabel =
+    activeSession.mode === 'manual' && activeSession.sessionId
+      ? 'Manual Only'
+      : settings.mockTranscriptionMode
+        ? 'Mock Mode'
+        : anyTxConnected && anyTxError
+          ? 'Degraded'
+          : anyTxConnected
+            ? 'Connected'
+            : anyTxReconnecting
+              ? 'Reconnecting'
+              : anyTxError
+                ? 'Error'
+                : micTx.state === 'connecting' || sysTx.state === 'connecting'
+                  ? 'Connecting'
+                  : credentialStatus.hasApiKey
+                    ? 'Ready'
+                    : 'No API Key'
+
+  const aiLabel = settings.mockAiMode
+    ? 'Mock AI'
+    : openAiStatus.hasApiKey
+      ? settings.openaiModel
+      : 'Not Configured'
 
   const sourceWarnings: string[] = []
   if (isActive || activeSession.status === 'starting') {
@@ -230,7 +242,10 @@ export function LiveSessionView() {
 
           <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
           {activeSession.mode === 'mock' && activeSession.sessionId && (
-            <Badge variant="warning">Mock</Badge>
+            <Badge variant="warning">Mock Audio</Badge>
+          )}
+          {activeSession.mode === 'manual' && activeSession.sessionId && (
+            <Badge variant="accent">Manual</Badge>
           )}
 
           <span className="font-mono text-xs tabular-nums text-muted-foreground">
@@ -335,6 +350,28 @@ export function LiveSessionView() {
               />
               <span className="font-medium text-foreground">{deepgramLabel}</span>
             </div>
+
+            <div className="h-3.5 w-px bg-border" />
+
+            <button
+              type="button"
+              onClick={() => openSettingsTab('ai')}
+              className="flex items-center gap-1.5 hover:opacity-80 cursor-pointer"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
+              <span className="text-muted-foreground">AI:</span>
+              <span
+                className={cn(
+                  'h-1.5 w-1.5 rounded-full',
+                  settings.mockAiMode
+                    ? 'bg-warning'
+                    : openAiStatus.hasApiKey
+                      ? 'bg-success'
+                      : 'bg-muted-foreground/40'
+                )}
+              />
+              <span className="font-medium text-foreground">{aiLabel}</span>
+            </button>
           </div>
 
           <button
@@ -368,33 +405,14 @@ export function LiveSessionView() {
         </div>
       )}
 
-      {/* Workspace Split: Transcript + Future Assistant Panel */}
+      {/* Workspace Split: Transcript + AI Assistant Panel */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <LiveTranscriptPanel sessionStatus={activeSession.status} />
 
-        {/* Reserved Future AI Assistant Panel (Phase 03+) */}
-        {assistantPanelOpen && (
-          <aside className="hidden md:flex w-[320px] lg:w-[360px] shrink-0 flex-col border-l border-border bg-surface/40">
-            <div className="flex h-8 shrink-0 items-center gap-1.5 border-b border-border px-4 text-[11px]">
-              <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="font-medium text-foreground/80">Assistant</span>
-              <Badge variant="neutral" className="ml-auto">
-                Phase 03
-              </Badge>
-            </div>
-            <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
-              <p className="text-xs font-medium text-muted-foreground">
-                Reserved for AI response assistance
-              </p>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground/75">
-                This workspace area is reserved for context-aware conversation suggestions, resume
-                &amp; job description grounding, and rolling summaries in Phase 03.
-              </p>
-            </div>
-          </aside>
-        )}
+        {assistantPanelOpen && <AssistantPanel />}
       </div>
 
+      <SessionContextDrawer />
       <StartSessionDialog open={startDialogOpen} onOpenChange={setStartDialogOpen} />
     </div>
   )

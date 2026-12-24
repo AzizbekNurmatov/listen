@@ -30,6 +30,8 @@ export const IPC_CHANNELS = {
   AUDIO_SOURCE_ERROR: 'audio:source-error',
 
   TRANSCRIPTION_GET_STATUS: 'transcription:get-status',
+  TRANSCRIPTION_LIST_FIXTURES: 'transcription:list-fixtures',
+  TRANSCRIPTION_INJECT_FIXTURE: 'transcription:inject-fixture',
 
   CONTEXT_LIST_PERSISTENT: 'context:list-persistent',
   CONTEXT_GET_SESSION: 'context:get-session',

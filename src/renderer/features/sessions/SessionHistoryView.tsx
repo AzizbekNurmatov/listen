@@ -8,6 +8,7 @@ import { useSessionStore } from '@/stores/useSessionStore'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Dialog,
   DialogContent,
@@ -199,7 +200,7 @@ export function SessionHistoryView() {
         ) : (
           <>
             <header className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface/60 px-5">
-              <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex min-w-0 items-center gap-2">
                 <h2 className="truncate text-[13px] font-semibold">
                   {selectedDetail.session.title}
                 </h2>
@@ -207,6 +208,12 @@ export function SessionHistoryView() {
                   {selectedDetail.session.status}
                 </Badge>
                 {selectedDetail.session.mode === 'mock' && <Badge variant="warning">Mock</Badge>}
+                {selectedDetail.session.mode === 'manual' && <Badge variant="accent">Manual</Badge>}
+                {selectedDetail.contextMetadata?.companyName && (
+                  <Badge variant="neutral">
+                    {selectedDetail.contextMetadata.companyName}
+                  </Badge>
+                )}
               </div>
               <div className="flex shrink-0 items-center gap-3 text-[11px] text-muted-foreground">
                 <span>{formatDateTime(selectedDetail.session.startedAt)}</span>
@@ -233,43 +240,95 @@ export function SessionHistoryView() {
             </header>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-              {selectedDetail.transcripts.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center text-center max-w-sm mx-auto">
-                  <p className="text-xs font-medium text-foreground">No transcript saved</p>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    {selectedDetail.session.retainTranscripts
-                      ? 'This session did not record any finalized transcript entries.'
-                      : 'Transcript retention was disabled for this session.'}
-                  </p>
-                </div>
-              ) : (
-                <div className="mx-auto max-w-3xl space-y-2.5">
-                  {selectedDetail.transcripts.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className={cn(
-                        'rounded-md border border-border/70 bg-surface/60 px-3.5 py-2.5',
-                        entry.isUtteranceEnd && 'mb-3.5 border-border-strong'
-                      )}
-                    >
-                      <div className="mb-1 flex items-center gap-2">
-                        <Badge variant={entry.source === 'microphone' ? 'accent' : 'neutral'}>
-                          {SPEAKER_LABEL[entry.speaker]}
-                        </Badge>
-                        <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
-                          {formatDurationMs(entry.startTimeMs)}
-                        </span>
-                        {entry.isUtteranceEnd && (
-                          <span className="ml-auto text-[10px] text-muted-foreground/60">
-                            turn end
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[13px] leading-relaxed text-foreground">{entry.text}</p>
+              <Tabs defaultValue="transcript" className="mx-auto max-w-3xl">
+                <TabsList className="mb-3">
+                  <TabsTrigger value="transcript">
+                    Transcript ({selectedDetail.transcripts.length})
+                  </TabsTrigger>
+                  <TabsTrigger value="answers">
+                    Generated Answers ({selectedDetail.answers?.length ?? 0})
+                  </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="transcript">
+                  {selectedDetail.transcripts.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-12 text-center max-w-sm mx-auto">
+                      <p className="text-xs font-medium text-foreground">No transcript saved</p>
+                      <p className="mt-1 text-[11px] text-muted-foreground">
+                        {selectedDetail.session.retainTranscripts
+                          ? 'This session did not record any finalized transcript entries.'
+                          : 'Transcript retention was disabled for this session.'}
+                      </p>
                     </div>
-                  ))}
-                </div>
-              )}
+                  ) : (
+                    <div className="space-y-2.5">
+                      {selectedDetail.transcripts.map((entry) => (
+                        <div
+                          key={entry.id}
+                          className={cn(
+                            'rounded-md border border-border/70 bg-surface/60 px-3.5 py-2.5',
+                            entry.isUtteranceEnd && 'mb-3.5 border-border-strong'
+                          )}
+                        >
+                          <div className="mb-1 flex items-center gap-2">
+                            <Badge variant={entry.source === 'microphone' ? 'accent' : 'neutral'}>
+                              {SPEAKER_LABEL[entry.speaker]}
+                            </Badge>
+                            <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                              {formatDurationMs(entry.startTimeMs)}
+                            </span>
+                            {entry.isUtteranceEnd && (
+                              <span className="ml-auto text-[10px] text-muted-foreground/60">
+                                turn end
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[13px] leading-relaxed text-foreground">
+                            {entry.text}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </TabsContent>
+
+                <TabsContent value="answers">
+                  {!selectedDetail.answers || selectedDetail.answers.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-12 text-center max-w-sm mx-auto">
+                      <p className="text-xs font-medium text-foreground">No answers generated</p>
+                      <p className="mt-1 text-[11px] text-muted-foreground">
+                        Answers generated during this session will appear here.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {selectedDetail.answers.map((ans) => (
+                        <div
+                          key={ans.id}
+                          className="rounded-md border border-border bg-surface/60 p-3.5 space-y-2"
+                        >
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge variant="accent" className="capitalize">
+                              {ans.answerLength}
+                            </Badge>
+                            {ans.isMock && <Badge variant="warning">Mock AI</Badge>}
+                            {ans.isPartial && <Badge variant="warning">Partial</Badge>}
+                            <span className="ml-auto text-[10px] text-muted-foreground font-mono">
+                              {formatDateTime(ans.createdAt)}
+                            </span>
+                          </div>
+                          <p className="text-[11px] font-medium text-muted-foreground">
+                            Q: {ans.questionText}
+                          </p>
+                          <p className="text-[13px] leading-relaxed text-foreground whitespace-pre-wrap">
+                            {ans.answerText || '(No text generated)'}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </TabsContent>
+              </Tabs>
             </div>
           </>
         )}

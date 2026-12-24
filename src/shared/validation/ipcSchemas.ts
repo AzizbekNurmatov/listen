@@ -192,3 +192,8 @@ export const cancelGenerationSchema = z.object({
 export const listAnswersSchema = z.object({
   sessionId: z.string().uuid().nullable()
 })
+
+export const injectFixtureSchema = z.object({
+  sessionId: z.string().uuid(),
+  fixtureId: z.string().trim().min(1).max(80)
+})

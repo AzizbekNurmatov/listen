@@ -1,9 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowDown, Radio } from 'lucide-react'
+import { ArrowDown, FlaskConical, Radio } from 'lucide-react'
 import type { SessionStatus } from '@shared/types/session'
+import type { TranscriptFixtureSummary } from '@shared/types/transcript'
 import { useAppStore } from '@/stores/useAppStore'
+import { useAssistantStore } from '@/stores/useAssistantStore'
+import { useContextStore } from '@/stores/useContextStore'
+import { useSessionStore } from '@/stores/useSessionStore'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 import { useTranscriptStore } from '@/stores/useTranscriptStore'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import { InterimTranscriptRow, TranscriptRow } from './TranscriptRow'
 
 const AUTO_SCROLL_THRESHOLD_PX = 64
@@ -13,11 +24,40 @@ export function LiveTranscriptPanel({ sessionStatus }: { sessionStatus: SessionS
   const interims = useTranscriptStore((s) => s.interims)
   const hasApiKey = useSettingsStore((s) => s.credentialStatus.hasApiKey)
   const mockMode = useSettingsStore((s) => s.settings.mockTranscriptionMode)
+  const defaultAnswerLength = useSettingsStore((s) => s.settings.defaultAnswerLength)
+  const activeSessionId = useSessionStore((s) => s.activeSession.sessionId)
+  const sessionLengthOverride = useContextStore(
+    (s) => s.sessionBundle?.metadata.answerLengthOverride ?? null
+  )
+  const selectedTranscriptEntryId = useAssistantStore((s) => s.selectedTranscriptEntryId)
+  const localLengthOverride = useAssistantStore((s) => s.answerLengthOverride)
+  const selectTranscriptEntry = useAssistantStore((s) => s.selectTranscriptEntry)
+  const generateFromLatestOrSelected = useAssistantStore((s) => s.generateFromLatestOrSelected)
   const openSettingsTab = useAppStore((s) => s.openSettingsTab)
+
+  const [fixtures, setFixtures] = useState<TranscriptFixtureSummary[]>([])
+  const [injecting, setInjecting] = useState(false)
 
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const isFollowingRef = useRef(true)
   const [showJumpButton, setShowJumpButton] = useState(false)
+
+  const isSessionOpen =
+    activeSessionId !== null &&
+    (sessionStatus === 'active' || sessionStatus === 'paused' || sessionStatus === 'starting')
+
+  useEffect(() => {
+    let active = true
+    void window.cue.transcription
+      .listFixtures()
+      .then((list) => {
+        if (active) setFixtures(list)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
 
   const activeInterims = [interims.system, interims.microphone]
     .filter((item): item is NonNullable<typeof item> => item !== null)
@@ -51,6 +91,26 @@ export function LiveTranscriptPanel({ sessionStatus }: { sessionStatus: SessionS
     }
   }, [entries.length, interims.system?.text, interims.microphone?.text])
 
+  const handleInjectFixture = async (fixtureId: string) => {
+    if (!activeSessionId || !fixtureId || injecting) return
+    setInjecting(true)
+    try {
+      await window.cue.transcription.injectFixture(activeSessionId, fixtureId)
+    } finally {
+      setInjecting(false)
+    }
+  }
+
+  const handleGenerateForEntry = (entryId: string) => {
+    if (selectedTranscriptEntryId !== entryId) {
+      selectTranscriptEntry(entryId)
+    }
+    const effectiveLength = localLengthOverride ?? sessionLengthOverride ?? defaultAnswerLength
+    // Set selection directly before calling generate to ensure the clicked entry is used.
+    useAssistantStore.setState({ selectedTranscriptEntryId: entryId })
+    void generateFromLatestOrSelected(activeSessionId, effectiveLength)
+  }
+
   const isBusy = sessionStatus === 'starting' || sessionStatus === 'ending'
   const isActive = sessionStatus === 'active'
   const isPaused = sessionStatus === 'paused'
@@ -59,11 +119,44 @@ export function LiveTranscriptPanel({ sessionStatus }: { sessionStatus: SessionS
 
   return (
     <section className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <div className="flex h-8 shrink-0 items-center justify-between border-b border-border px-4 text-[11px] text-muted-foreground">
-        <span className="font-medium text-foreground/90">Live Transcript</span>
-        <span className="font-mono tabular-nums">
-          {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
-        </span>
+      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-4 text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-medium text-foreground/90">Live Transcript</span>
+          <span className="font-mono tabular-nums text-[10px]">
+            {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
+          </span>
+          {selectedTranscriptEntryId && (
+            <button
+              type="button"
+              onClick={() => selectTranscriptEntry(null)}
+              className="text-[10px] text-accent hover:underline cursor-pointer"
+            >
+              Clear selection
+            </button>
+          )}
+        </div>
+
+        {isSessionOpen && fixtures.length > 0 && (
+          <div className="flex items-center gap-1.5">
+            <FlaskConical className="h-3 w-3 text-warning shrink-0" />
+            <Select
+              value=""
+              disabled={injecting}
+              onValueChange={(value) => void handleInjectFixture(value)}
+            >
+              <SelectTrigger className="h-6 w-[148px] text-[10px] px-2">
+                <SelectValue placeholder={injecting ? 'Injecting…' : 'Inject test fixture'} />
+              </SelectTrigger>
+              <SelectContent>
+                {fixtures.map((fixture) => (
+                  <SelectItem key={fixture.id} value={fixture.id}>
+                    {fixture.label} ({fixture.turnCount})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
       </div>
 
       <div
@@ -87,8 +180,8 @@ export function LiveTranscriptPanel({ sessionStatus }: { sessionStatus: SessionS
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
               {isIdleOrEnded
-                ? 'Start a session to capture microphone and system audio and view real-time transcripts here.'
-                : 'Interviewer audio (system playback) and your microphone appear chronologically as speech is detected.'}
+                ? 'Start a session (live audio, mock audio, or manual text-only) to transcribe or test interview questions here.'
+                : 'Click any transcript row to select it as the question target, or inject a test fixture above.'}
             </p>
             {isIdleOrEnded && !hasApiKey && !mockMode && (
               <button
@@ -103,7 +196,13 @@ export function LiveTranscriptPanel({ sessionStatus }: { sessionStatus: SessionS
         ) : (
           <div className="mx-auto w-full max-w-3xl space-y-2 pb-4">
             {entries.map((entry) => (
-              <TranscriptRow key={entry.id} entry={entry} />
+              <TranscriptRow
+                key={entry.id}
+                entry={entry}
+                selected={selectedTranscriptEntryId === entry.id}
+                onSelect={selectTranscriptEntry}
+                onGenerateForEntry={handleGenerateForEntry}
+              />
             ))}
             {activeInterims.map((interim) => (
               <InterimTranscriptRow key={interim.id} entry={interim} />
