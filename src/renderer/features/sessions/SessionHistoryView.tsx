@@ -79,15 +79,15 @@ export function SessionHistoryView() {
   return (
     <div className="flex min-h-0 flex-1 overflow-hidden">
       {/* Sessions List */}
-      <aside className="flex w-[300px] shrink-0 flex-col border-r border-border bg-surface/40">
-        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-4">
+      <aside className="flex w-[308px] shrink-0 flex-col border-r border-border/80 bg-surface">
+        <div className="flex h-12 shrink-0 items-center justify-between border-b border-border/80 px-5">
           <h1 className="text-[13px] font-semibold tracking-tight">Session History</h1>
           <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
             {sessions.length}
           </span>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto divide-y divide-border">
+        <div className="min-h-0 flex-1 overflow-y-auto p-2 space-y-1">
           {sessions.length === 0 ? (
             <div className="p-6 text-center text-xs text-muted-foreground">
               No saved sessions yet. Completed sessions appear here automatically.
@@ -104,8 +104,10 @@ export function SessionHistoryView() {
                     if (!isEditing) void selectSession(session.id)
                   }}
                   className={cn(
-                    'group px-3.5 py-3 transition-colors cursor-pointer',
-                    selected ? 'bg-surface-elevated' : 'hover:bg-surface-hover/70'
+                    'group rounded-lg border px-3 py-2.5 transition-all cursor-pointer',
+                    selected
+                      ? 'border-border/80 bg-surface-elevated shadow-2xs'
+                      : 'border-transparent hover:bg-surface-hover/70'
                   )}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -199,7 +201,7 @@ export function SessionHistoryView() {
           </div>
         ) : (
           <>
-            <header className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface/60 px-5">
+            <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-surface px-5">
               <div className="flex min-w-0 items-center gap-2">
                 <h2 className="truncate text-[13px] font-semibold">
                   {selectedDetail.session.title}
@@ -266,8 +268,8 @@ export function SessionHistoryView() {
                         <div
                           key={entry.id}
                           className={cn(
-                            'rounded-md border border-border/70 bg-surface/60 px-3.5 py-2.5',
-                            entry.isUtteranceEnd && 'mb-3.5 border-border-strong'
+                            'rounded-xl border border-border/80 bg-surface px-4 py-3 shadow-[var(--shadow-card)]',
+                            entry.isUtteranceEnd && 'mb-3.5 border-border-strong/80'
                           )}
                         >
                           <div className="mb-1 flex items-center gap-2">
@@ -305,7 +307,7 @@ export function SessionHistoryView() {
                       {selectedDetail.answers.map((ans) => (
                         <div
                           key={ans.id}
-                          className="rounded-md border border-border bg-surface/60 p-3.5 space-y-2"
+                          className="rounded-xl border border-border/80 bg-surface p-4 shadow-[var(--shadow-card)] space-y-2"
                         >
                           <div className="flex flex-wrap items-center gap-1.5">
                             <Badge variant="accent" className="capitalize">

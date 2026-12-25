@@ -141,7 +141,7 @@ export function SessionContextDrawer() {
 
   return (
     <div className="fixed inset-y-[38px] right-0 z-40 flex w-full max-w-[420px] flex-col border-l border-border-strong bg-surface shadow-2xl">
-      <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-4">
+      <div className="flex h-12 shrink-0 items-center justify-between border-b border-border/80 px-5">
         <div className="flex items-center gap-2">
           <Layers className="h-3.5 w-3.5 text-accent" />
           <h2 className="text-xs font-semibold">Interview Context</h2>

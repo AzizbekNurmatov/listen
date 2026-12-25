@@ -159,7 +159,7 @@ export function AudioDiagnosticsPanel() {
   return (
     <div className="space-y-4">
       {/* Device Selection */}
-      <div className="rounded-lg border border-border bg-surface p-4 space-y-4">
+      <div className="rounded-xl border border-border/80 bg-surface p-5 shadow-[var(--shadow-card)] space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-xs font-semibold">Audio Devices</h2>
@@ -258,7 +258,7 @@ export function AudioDiagnosticsPanel() {
       </div>
 
       {/* Offline Audio Diagnostics */}
-      <div className="rounded-lg border border-border bg-surface p-4 space-y-4">
+      <div className="rounded-xl border border-border/80 bg-surface p-5 shadow-[var(--shadow-card)] space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xs font-semibold flex items-center gap-1.5">

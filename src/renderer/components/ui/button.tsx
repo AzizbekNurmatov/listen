@@ -4,20 +4,20 @@ import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none',
+  'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none',
   {
     variants: {
       variant: {
-        default: 'bg-accent text-accent-foreground hover:bg-accent-hover',
+        default: 'bg-accent text-accent-foreground shadow-xs hover:bg-accent-hover',
         secondary:
-          'border border-border bg-surface-elevated text-foreground hover:bg-surface-hover hover:border-border-strong',
+          'border border-border bg-surface text-foreground shadow-2xs hover:bg-surface-hover hover:border-border-strong',
         outline: 'border border-border bg-transparent text-foreground hover:bg-surface-hover',
         ghost: 'bg-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground',
-        danger: 'bg-danger-muted text-danger border border-danger/25 hover:bg-danger/20',
-        dangerSolid: 'bg-danger text-white hover:opacity-90'
+        danger: 'bg-danger-muted text-danger border border-danger/25 hover:bg-danger/15',
+        dangerSolid: 'bg-danger text-white shadow-xs hover:opacity-90'
       },
       size: {
-        default: 'h-8 px-3',
+        default: 'h-8 px-3.5',
         sm: 'h-7 px-2.5 text-[11px]',
         lg: 'h-9 px-4 text-xs',
         icon: 'h-7 w-7'

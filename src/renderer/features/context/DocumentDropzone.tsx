@@ -149,11 +149,11 @@ export function DocumentDropzone({
         onDragLeave={onDragLeave}
         onDrop={onDrop}
         className={cn(
-          'rounded-md border border-dashed transition-colors',
+          'rounded-xl border border-dashed transition-all',
           dragging
-            ? 'border-accent bg-accent-muted/40'
-            : 'border-border-strong bg-surface-elevated/60 hover:border-border-strong/90',
-          compact ? 'px-3 py-2.5' : 'px-4 py-4'
+            ? 'border-accent bg-accent-muted/35'
+            : 'border-border-strong/80 bg-surface-elevated/50 hover:border-border-strong',
+          compact ? 'px-3.5 py-2.5' : 'px-4 py-4'
         )}
       >
         {parsing ? (

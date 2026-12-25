@@ -119,7 +119,7 @@ export function LiveTranscriptPanel({ sessionStatus }: { sessionStatus: SessionS
 
   return (
     <section className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-4 text-[11px] text-muted-foreground">
+      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border/80 bg-surface/60 px-5 text-[11px] text-muted-foreground">
         <div className="flex items-center gap-2 min-w-0">
           <span className="font-medium text-foreground/90">Live Transcript</span>
           <span className="font-mono tabular-nums text-[10px]">

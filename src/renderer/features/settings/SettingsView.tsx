@@ -117,7 +117,7 @@ export function SettingsView() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <header className="flex h-11 shrink-0 items-center border-b border-border bg-surface/60 px-5">
+      <header className="flex h-12 shrink-0 items-center border-b border-border/80 bg-surface px-6">
         <h1 className="text-[13px] font-semibold tracking-tight">Settings</h1>
       </header>
 
@@ -143,7 +143,7 @@ export function SettingsView() {
                 </div>
               )}
 
-              <div className="rounded-lg border border-border bg-surface p-4 space-y-3.5">
+              <div className="rounded-xl border border-border/80 bg-surface p-5 shadow-[var(--shadow-card)] space-y-3.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h2 className="text-xs font-semibold flex items-center gap-1.5">
@@ -251,7 +251,7 @@ export function SettingsView() {
                 )}
               </div>
 
-              <div className="rounded-lg border border-border bg-surface p-4 space-y-4">
+              <div className="rounded-xl border border-border/80 bg-surface p-5 shadow-[var(--shadow-card)] space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label>Transcription language</Label>
@@ -301,7 +301,7 @@ export function SettingsView() {
                 </div>
               </div>
 
-              <div className="rounded-lg border border-warning/30 bg-warning/5 p-4 flex items-center justify-between gap-4">
+              <div className="rounded-xl border border-warning/30 bg-warning/5 p-5 flex items-center justify-between gap-4">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
                     <Label className="text-foreground">Mock transcription mode</Label>
@@ -329,7 +329,7 @@ export function SettingsView() {
                 </div>
               )}
 
-              <div className="rounded-lg border border-border bg-surface p-4 space-y-3.5">
+              <div className="rounded-xl border border-border/80 bg-surface p-5 shadow-[var(--shadow-card)] space-y-3.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h2 className="text-xs font-semibold flex items-center gap-1.5">
@@ -468,7 +468,7 @@ export function SettingsView() {
                 )}
               </div>
 
-              <div className="rounded-lg border border-border bg-surface p-4 space-y-4">
+              <div className="rounded-xl border border-border/80 bg-surface p-5 shadow-[var(--shadow-card)] space-y-4">
                 <div className="space-y-1.5">
                   <Label>OpenAI Model</Label>
                   <Select
@@ -552,7 +552,7 @@ export function SettingsView() {
                 </div>
               </div>
 
-              <div className="rounded-lg border border-warning/30 bg-warning/5 p-4 flex items-center justify-between gap-4">
+              <div className="rounded-xl border border-warning/30 bg-warning/5 p-5 flex items-center justify-between gap-4">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
                     <Label className="text-foreground">Mock AI mode</Label>
@@ -577,7 +577,7 @@ export function SettingsView() {
 
             {/* Sessions & Storage */}
             <TabsContent value="storage" className="space-y-4">
-              <div className="rounded-lg border border-border bg-surface p-4 flex items-center justify-between gap-4">
+              <div className="rounded-xl border border-border/80 bg-surface p-5 shadow-[var(--shadow-card)] flex items-center justify-between gap-4">
                 <div className="space-y-0.5">
                   <Label>Retain finalized transcripts</Label>
                   <p className="text-[11px] text-muted-foreground">
@@ -593,7 +593,7 @@ export function SettingsView() {
                 />
               </div>
 
-              <div className="rounded-lg border border-border bg-surface p-4 space-y-2">
+              <div className="rounded-xl border border-border/80 bg-surface p-5 shadow-[var(--shadow-card)] space-y-2">
                 <Label htmlFor="session-name-template">Default session naming template</Label>
                 <div className="flex items-center gap-2">
                   <Input
@@ -619,7 +619,7 @@ export function SettingsView() {
                 </p>
               </div>
 
-              <div className="rounded-lg border border-border bg-surface p-4 space-y-1.5">
+              <div className="rounded-xl border border-border/80 bg-surface p-5 shadow-[var(--shadow-card)] space-y-1.5">
                 <div className="flex items-center gap-1.5 text-xs font-medium">
                   <Database className="h-3.5 w-3.5 text-muted-foreground" />
                   Local SQLite Database
@@ -635,7 +635,7 @@ export function SettingsView() {
 
             {/* Appearance */}
             <TabsContent value="appearance" className="space-y-4">
-              <div className="rounded-lg border border-border bg-surface p-4 space-y-3">
+              <div className="rounded-xl border border-border/80 bg-surface p-5 shadow-[var(--shadow-card)] space-y-3">
                 <div>
                   <Label>Theme</Label>
                   <p className="text-[11px] text-muted-foreground">
@@ -650,10 +650,10 @@ export function SettingsView() {
                         key={mode}
                         type="button"
                         onClick={() => void updateSettings({ appearance: mode })}
-                        className={`rounded-md border px-3 py-2 text-xs font-medium capitalize transition-colors cursor-pointer ${
+                        className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium capitalize transition-all cursor-pointer ${
                           active
-                            ? 'border-accent bg-accent-muted text-foreground'
-                            : 'border-border bg-surface-elevated text-muted-foreground hover:border-border-strong hover:text-foreground'
+                            ? 'border-accent/50 bg-accent-muted text-foreground shadow-2xs'
+                            : 'border-border/80 bg-surface-elevated/60 text-muted-foreground hover:border-border-strong hover:text-foreground'
                         }`}
                       >
                         {mode}

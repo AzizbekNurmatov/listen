@@ -35,13 +35,13 @@ export function TranscriptRow({
         }
       }}
       className={cn(
-        'group rounded-md border px-3.5 py-2.5 transition-colors',
+        'group rounded-xl border px-4 py-3 transition-all shadow-[var(--shadow-card)]',
         onSelect && 'cursor-pointer',
         selected
-          ? 'border-accent bg-accent-muted/55 ring-1 ring-accent/35'
+          ? 'border-accent bg-accent-muted/50 ring-1 ring-accent/30'
           : isSelf
-            ? 'border-accent/20 bg-accent-muted/30 hover:border-accent/45'
-            : 'border-border/70 bg-surface/70 hover:border-border-strong',
+            ? 'border-accent/20 bg-accent-muted/25 hover:border-accent/40'
+            : 'border-border/80 bg-surface hover:border-border-strong',
         entry.isUtteranceEnd && 'mb-3'
       )}
     >
@@ -97,10 +97,10 @@ export function InterimTranscriptRow({ entry }: { entry: InterimTranscriptEntry 
   return (
     <article
       className={cn(
-        'rounded-md border border-dashed px-3.5 py-2.5',
+        'rounded-xl border border-dashed px-4 py-3',
         isSelf
-          ? 'border-accent/35 bg-accent-muted/20'
-          : 'border-border-strong/70 bg-surface/40'
+          ? 'border-accent/35 bg-accent-muted/15'
+          : 'border-border-strong/70 bg-surface/60'
       )}
     >
       <div className="mb-1 flex items-center gap-2">

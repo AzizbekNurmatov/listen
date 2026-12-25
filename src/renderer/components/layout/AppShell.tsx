@@ -1,5 +1,5 @@
-import { Radio, History, Settings, Layers } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { History, Layers, Moon, Radio, Settings, Sun } from 'lucide-react'
+import { useSyncExternalStore, type ReactNode } from 'react'
 import { APP_NAME } from '@shared/constants/app'
 import { cn } from '@/lib/utils'
 import { useAppStore, type ActiveView } from '@/stores/useAppStore'
@@ -14,12 +14,35 @@ const NAV_ITEMS: Array<{ id: ActiveView; label: string; icon: typeof Radio }> = 
   { id: 'settings', label: 'Settings', icon: Settings }
 ]
 
+const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)'
+
+function subscribeSystemTheme(callback: () => void): () => void {
+  if (typeof window === 'undefined' || !window.matchMedia) return () => {}
+  const media = window.matchMedia(DARK_MEDIA_QUERY)
+  media.addEventListener('change', callback)
+  return () => media.removeEventListener('change', callback)
+}
+
+function getSystemPrefersDark(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return true
+  return window.matchMedia(DARK_MEDIA_QUERY).matches
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const activeView = useAppStore((s) => s.activeView)
   const setActiveView = useAppStore((s) => s.setActiveView)
   const sessionStatus = useSessionStore((s) => s.activeSession.status)
   const mockMode = useSettingsStore((s) => s.settings.mockTranscriptionMode)
   const mockAiMode = useSettingsStore((s) => s.settings.mockAiMode)
+  const appearance = useSettingsStore((s) => s.settings.appearance)
+  const updateSettings = useSettingsStore((s) => s.updateSettings)
+
+  const systemPrefersDark = useSyncExternalStore(
+    subscribeSystemTheme,
+    getSystemPrefersDark,
+    () => true
+  )
+  const isDark = appearance === 'dark' || (appearance === 'system' && systemPrefersDark)
 
   const isSessionLive = sessionStatus === 'active' || sessionStatus === 'starting'
   const isSessionPaused = sessionStatus === 'paused'
@@ -27,12 +50,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-background text-foreground">
       {/* Titlebar */}
-      <header className="titlebar-drag flex h-[38px] shrink-0 items-center justify-between border-b border-border bg-surface px-3 pr-36">
+      <header className="titlebar-drag flex h-[38px] shrink-0 items-center justify-between border-b border-border/80 bg-surface px-3.5 pr-36">
         <div className="flex items-center gap-2">
-          <div className="flex h-5 w-5 items-center justify-center rounded bg-accent/15 text-accent">
+          <div className="flex h-5 w-5 items-center justify-center rounded-md bg-accent/15 ring-1 ring-inset ring-accent/25">
             <span className="h-2 w-2 rounded-full bg-accent" />
           </div>
-          <span className="text-[13px] font-semibold tracking-tight">{APP_NAME}</span>
+          <span className="text-[13px] font-semibold tracking-tight text-foreground">
+            {APP_NAME}
+          </span>
           {mockMode && (
             <Badge variant="warning" className="titlebar-no-drag ml-1">
               Mock Audio
@@ -50,7 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setActiveView('live')}
-              className="titlebar-no-drag flex items-center gap-1.5 rounded border border-border bg-surface-elevated px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+              className="titlebar-no-drag flex items-center gap-1.5 rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground cursor-pointer"
             >
               <span
                 className={cn(
@@ -61,14 +86,52 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span>{isSessionPaused ? 'Session paused' : 'Session active'}</span>
             </button>
           )}
+
+          {/* Minimalist Light / Dark Mode Toggle */}
+          <div
+            className="titlebar-no-drag inline-flex items-center rounded-full border border-border bg-surface-elevated p-0.5"
+            role="group"
+            aria-label="Theme mode"
+          >
+            <button
+              type="button"
+              onClick={() => void updateSettings({ appearance: 'light' })}
+              aria-label="Switch to light mode"
+              aria-pressed={!isDark}
+              title="Light mode"
+              className={cn(
+                'flex h-5 w-5 items-center justify-center rounded-full transition-all cursor-pointer',
+                !isDark
+                  ? 'bg-surface text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <Sun className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void updateSettings({ appearance: 'dark' })}
+              aria-label="Switch to dark mode"
+              aria-pressed={isDark}
+              title="Dark mode"
+              className={cn(
+                'flex h-5 w-5 items-center justify-center rounded-full transition-all cursor-pointer',
+                isDark
+                  ? 'bg-surface text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <Moon className="h-3 w-3" />
+            </button>
+          </div>
         </div>
       </header>
 
       {/* Main Layout */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Sidebar */}
-        <aside className="flex w-[188px] shrink-0 flex-col border-r border-border bg-surface px-2 py-3">
-          <nav className="flex flex-col gap-0.5" aria-label="Primary navigation">
+        <aside className="flex w-[204px] shrink-0 flex-col border-r border-border/80 bg-surface px-3 py-3.5">
+          <nav className="flex flex-col gap-1" aria-label="Primary navigation">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon
               const active = activeView === item.id
@@ -78,14 +141,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => setActiveView(item.id)}
                   className={cn(
-                    'flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-xs font-medium transition-colors cursor-pointer',
+                    'flex h-[34px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium transition-all cursor-pointer',
                     active
-                      ? 'bg-surface-elevated text-foreground border border-border'
-                      : 'border border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground'
+                      ? 'bg-surface-elevated text-foreground border border-border/80 shadow-2xs'
+                      : 'border border-transparent text-muted-foreground hover:bg-surface-hover/80 hover:text-foreground'
                   )}
                 >
                   <Icon
-                    className={cn('h-3.5 w-3.5 shrink-0', active ? 'text-accent' : 'opacity-80')}
+                    className={cn('h-3.5 w-3.5 shrink-0', active ? 'text-accent' : 'opacity-75')}
                   />
                   <span className="truncate">{item.label}</span>
                   {item.id === 'live' && (isSessionLive || isSessionPaused) && (
@@ -101,15 +164,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             })}
           </nav>
 
-          <div className="mt-auto border-t border-border pt-3 px-2">
-            <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
+          <div className="mt-auto border-t border-border/80 pt-3 px-2">
+            <p className="text-[10.5px] text-muted-foreground/75 leading-relaxed">
               Local-first storage. Raw audio is never recorded.
             </p>
           </div>
         </aside>
 
         {/* View Content */}
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</main>
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
+          {children}
+        </main>
       </div>
     </div>
   )
