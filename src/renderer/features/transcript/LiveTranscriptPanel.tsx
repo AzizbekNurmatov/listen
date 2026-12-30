@@ -127,7 +127,7 @@ export function LiveTranscriptPanel({ sessionStatus }: { sessionStatus: SessionS
 
   return (
     <section className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border/80 bg-surface/60 px-5 text-[11px] text-muted-foreground">
+      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-transparent px-5 text-[11px] text-muted-foreground">
         <div className="flex items-center gap-2 min-w-0">
           <span className="font-medium text-foreground/90">Live Transcript</span>
           <span className="font-mono tabular-nums text-[10px]">
@@ -170,11 +170,11 @@ export function LiveTranscriptPanel({ sessionStatus }: { sessionStatus: SessionS
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-5"
       >
         {totalItems === 0 ? (
           <div className="mx-auto flex max-w-sm flex-1 flex-col items-center justify-center text-center">
-            <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface-elevated">
+            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]">
               <Radio className="h-4 w-4 text-muted-foreground" />
             </div>
             <p className="text-xs font-medium text-foreground">
@@ -202,7 +202,7 @@ export function LiveTranscriptPanel({ sessionStatus }: { sessionStatus: SessionS
             )}
           </div>
         ) : (
-          <div className="mx-auto w-full max-w-3xl space-y-2 pb-4">
+          <div className="mx-auto w-full max-w-3xl space-y-2.5 pb-4">
             {entries.map((entry) => (
               <TranscriptRow
                 key={entry.id}
@@ -223,7 +223,7 @@ export function LiveTranscriptPanel({ sessionStatus }: { sessionStatus: SessionS
         <button
           type="button"
           onClick={() => scrollToBottom('smooth')}
-          className="absolute bottom-4 right-5 inline-flex items-center gap-1.5 rounded-full border border-border-strong bg-surface-elevated px-3 py-1.5 text-[11px] font-medium text-foreground shadow-lg transition-colors hover:bg-surface-hover cursor-pointer"
+          className="absolute bottom-4 right-5 inline-flex items-center gap-1.5 rounded-full border border-border-strong surface-glass px-3.5 py-1.5 text-[11px] font-medium text-foreground shadow-[var(--shadow-elevated)] transition-colors hover:bg-surface-hover cursor-pointer"
         >
           <ArrowDown className="h-3 w-3 text-accent" />
           Jump to latest

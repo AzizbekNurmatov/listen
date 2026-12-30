@@ -130,9 +130,9 @@ export function AssistantPanel() {
   }
 
   return (
-    <aside className="flex w-[380px] lg:w-[440px] xl:w-[480px] shrink-0 flex-col border-l border-border/80 bg-surface/50">
+    <aside className="flex w-[380px] lg:w-[440px] xl:w-[480px] shrink-0 flex-col border-l border-border surface-glass">
       {/* Header */}
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border/80 bg-surface/60 px-4 text-[11px]">
+      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-transparent px-4 text-[11px]">
         <div className="flex min-w-0 items-center gap-1.5">
           <Sparkles className="h-3.5 w-3.5 shrink-0 text-accent" />
           <span className="font-medium text-foreground/90">Assistant</span>
@@ -165,8 +165,8 @@ export function AssistantPanel() {
       </div>
 
       {/* Answer Length + Context Summary Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 bg-background/60 px-4 py-2">
-        <div className="flex items-center gap-0.5 rounded-lg border border-border/80 bg-surface-elevated p-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-transparent px-4 py-2.5">
+        <div className="flex items-center gap-0.5 rounded-xl p-0.5 segmented-track">
           {ANSWER_LENGTH_ORDER.map((presetId) => {
             const preset = ANSWER_LENGTH_PRESETS[presetId]
             const active = effectiveLength === presetId
@@ -177,10 +177,10 @@ export function AssistantPanel() {
                 title={preset.durationRange}
                 onClick={() => void handleAnswerLengthChange(presetId)}
                 className={cn(
-                  'rounded-md px-2.5 py-0.5 text-[10px] font-medium transition-all cursor-pointer',
+                  'rounded-lg px-2.5 py-0.5 text-[10px] font-medium transition-all cursor-pointer',
                   active
-                    ? 'bg-surface text-foreground shadow-2xs ring-1 ring-border/70'
-                    : 'text-muted-foreground hover:text-foreground'
+                    ? 'segmented-item-active text-foreground'
+                    : 'border border-transparent text-muted-foreground hover:text-foreground'
                 )}
               >
                 {preset.label}
@@ -224,7 +224,7 @@ export function AssistantPanel() {
       )}
 
       {/* Primary Action Bar */}
-      <div className="flex items-center gap-1.5 border-b border-border px-3.5 py-2">
+      <div className="flex items-center gap-1.5 border-b border-border/70 px-4 py-2.5">
         {isStreaming ? (
           <Button
             size="sm"
@@ -282,7 +282,7 @@ export function AssistantPanel() {
       {/* Main Response Reading Area */}
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 space-y-3">
         {error && (
-          <div className="flex items-start gap-2 rounded-md border border-danger/35 bg-danger-muted px-3 py-2 text-[11px] text-danger">
+          <div className="flex items-start gap-2 rounded-xl border border-danger/25 bg-danger-muted px-3 py-2 text-[11px] text-danger">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <div className="space-y-1">
               <p>{error.message}</p>
@@ -301,7 +301,7 @@ export function AssistantPanel() {
 
         {!displayedAnswer ? (
           <div className="flex h-full min-h-[180px] flex-col items-center justify-center text-center px-3">
-            <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface-elevated">
+            <div className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]">
               <Sparkles className="h-4 w-4 text-muted-foreground" />
             </div>
             <p className="text-xs font-medium text-foreground">Ready to generate</p>
@@ -314,7 +314,7 @@ export function AssistantPanel() {
         ) : (
           <div className="space-y-3">
             {/* Linked Question Card */}
-            <div className="rounded-xl border border-border/80 bg-surface px-3.5 py-2.5 shadow-[var(--shadow-card)] space-y-1">
+            <div className="rounded-2xl surface-card px-4 py-3 space-y-1">
               <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
                 <Badge variant="neutral">
                   {questionSourceLabel(displayedAnswer.questionSource)}
@@ -342,7 +342,7 @@ export function AssistantPanel() {
             </div>
 
             {/* Streamed Answer Body */}
-            <div className="rounded-xl border border-border/80 bg-surface p-4 shadow-[var(--shadow-card)]">
+            <div className="rounded-2xl surface-card p-4">
               {displayedText.length === 0 && isViewingStreaming ? (
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
@@ -370,7 +370,7 @@ export function AssistantPanel() {
 
             {/* Context Warnings */}
             {displayedAnswer.contextWarnings.length > 0 && (
-              <div className="rounded-md border border-warning/30 bg-warning/5 px-3 py-2 text-[10px] text-warning">
+              <div className="rounded-xl border border-warning/25 bg-warning/8 px-3 py-2 text-[10px] text-warning">
                 <button
                   type="button"
                   onClick={() => setShowWarnings((prev) => !prev)}
@@ -408,10 +408,10 @@ export function AssistantPanel() {
                         type="button"
                         onClick={() => selectAnswer(item.id)}
                         className={cn(
-                          'w-full rounded-lg border px-3 py-2 text-left transition-all cursor-pointer',
+                          'w-full rounded-xl px-3 py-2 text-left transition-all cursor-pointer',
                           active
-                            ? 'border-accent/45 bg-accent-muted/35 shadow-2xs'
-                            : 'border-border/80 bg-surface hover:border-border-strong'
+                            ? 'border border-accent/45 bg-accent-muted/35 shadow-[var(--shadow-control)]'
+                            : 'surface-card hover:border-border-strong'
                         )}
                       >
                         <div className="flex items-center justify-between gap-2 text-[10px]">
@@ -443,7 +443,7 @@ export function AssistantPanel() {
       </div>
 
       {/* Manual Question Entry Bar */}
-      <div className="shrink-0 border-t border-border bg-surface/70 p-3 space-y-1.5">
+      <div className="shrink-0 border-t border-border/70 bg-transparent p-3.5 space-y-1.5">
         <div className="flex items-center justify-between text-[10px] text-muted-foreground">
           <span>Ask or test a question manually</span>
           <span>

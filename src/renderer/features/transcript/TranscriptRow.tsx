@@ -52,15 +52,15 @@ export function TranscriptRow({
         }
       }}
       className={cn(
-        'group rounded-xl border border-l-[3px] px-4 py-3 transition-all shadow-[var(--shadow-card)]',
+        'group rounded-2xl border border-l-[3px] px-4 py-3.5 transition-all shadow-[var(--shadow-card)]',
         onSelect && 'cursor-pointer',
         selected
           ? isSelf
-            ? 'border-accent/70 border-l-accent bg-accent-muted/45 ring-1 ring-accent/35'
-            : 'border-interviewer/70 border-l-interviewer bg-interviewer-muted/45 ring-1 ring-interviewer/35'
+            ? 'border-accent/65 border-l-accent transcript-card-self-selected ring-1 ring-accent/30'
+            : 'border-interviewer/65 border-l-interviewer transcript-card-interviewer-selected ring-1 ring-interviewer/30'
           : isSelf
-            ? 'border-accent/20 border-l-accent bg-self-surface hover:border-accent/40 hover:border-l-accent'
-            : 'border-interviewer/20 border-l-interviewer bg-interviewer-surface hover:border-interviewer/40 hover:border-l-interviewer',
+            ? 'border-accent/20 border-l-accent transcript-card-self hover:border-accent/40 hover:border-l-accent'
+            : 'border-interviewer/20 border-l-interviewer transcript-card-interviewer hover:border-interviewer/40 hover:border-l-interviewer',
         entry.isUtteranceEnd && 'mb-3'
       )}
     >
@@ -84,7 +84,7 @@ export function TranscriptRow({
                 onGenerateForEntry(entry.id)
               }}
               className={cn(
-                'inline-flex items-center gap-1 rounded border border-border bg-surface-elevated px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition-opacity hover:border-accent/50 hover:text-foreground cursor-pointer',
+                'inline-flex items-center gap-1 rounded-lg border border-border bg-surface/90 px-2 py-0.5 text-[10px] font-medium text-muted-foreground shadow-[var(--shadow-control)] transition-opacity hover:border-accent/50 hover:text-foreground cursor-pointer',
                 selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
               )}
               title="Generate answer using this transcript segment"
@@ -117,10 +117,10 @@ export function InterimTranscriptRow({ entry }: { entry: InterimTranscriptEntry 
   return (
     <article
       className={cn(
-        'rounded-xl border border-dashed border-l-[3px] [border-left-style:solid] px-4 py-3',
+        'rounded-2xl border border-dashed border-l-[3px] [border-left-style:solid] px-4 py-3.5',
         isSelf
-          ? 'border-accent/35 border-l-accent/80 bg-self-surface/70'
-          : 'border-interviewer/35 border-l-interviewer/80 bg-interviewer-surface/70'
+          ? 'border-accent/35 border-l-accent/80 transcript-card-self-interim'
+          : 'border-interviewer/35 border-l-interviewer/80 transcript-card-interviewer-interim'
       )}
     >
       <div className="mb-1.5 flex items-center gap-2">

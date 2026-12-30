@@ -4,23 +4,25 @@ import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none',
+  'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl text-xs font-medium transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none',
   {
     variants: {
       variant: {
-        default: 'bg-accent text-accent-foreground shadow-xs hover:bg-accent-hover',
+        default:
+          'bg-accent [background-image:var(--btn-primary-bg)] text-accent-foreground shadow-[var(--shadow-btn-primary)] hover:bg-accent-hover hover:brightness-[1.03]',
         secondary:
-          'border border-border bg-surface text-foreground shadow-2xs hover:bg-surface-hover hover:border-border-strong',
-        outline: 'border border-border bg-transparent text-foreground hover:bg-surface-hover',
-        ghost: 'bg-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground',
-        danger: 'bg-danger-muted text-danger border border-danger/25 hover:bg-danger/15',
-        dangerSolid: 'bg-danger text-white shadow-xs hover:opacity-90'
+          'border border-border bg-surface text-foreground shadow-[var(--shadow-control)] hover:bg-surface-hover hover:border-border-strong',
+        outline: 'border border-border bg-transparent text-foreground hover:bg-surface-hover/80',
+        ghost:
+          'bg-transparent text-muted-foreground hover:bg-surface-hover/80 hover:text-foreground',
+        danger: 'bg-danger-muted text-danger border border-danger/20 hover:bg-danger/15',
+        dangerSolid: 'bg-danger text-white shadow-[var(--shadow-control)] hover:opacity-90'
       },
       size: {
         default: 'h-8 px-3.5',
-        sm: 'h-7 px-2.5 text-[11px]',
+        sm: 'h-7 rounded-lg px-2.5 text-[11px]',
         lg: 'h-9 px-4 text-xs',
-        icon: 'h-7 w-7'
+        icon: 'h-7 w-7 rounded-lg'
       }
     },
     defaultVariants: {

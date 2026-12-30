@@ -48,11 +48,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isSessionPaused = sessionStatus === 'paused'
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden bg-background text-foreground">
+    <div className="flex h-full w-full flex-col overflow-hidden surface-canvas text-foreground">
       {/* Titlebar */}
-      <header className="titlebar-drag flex h-[38px] shrink-0 items-center justify-between border-b border-border/80 bg-surface px-3.5 pr-36">
+      <header className="titlebar-drag flex h-[40px] shrink-0 items-center justify-between border-b border-border surface-glass px-4 pr-36">
         <div className="flex items-center gap-2">
-          <div className="flex h-5 w-5 items-center justify-center rounded-md bg-accent/15 ring-1 ring-inset ring-accent/25">
+          <div className="flex h-5.5 w-5.5 items-center justify-center rounded-lg bg-accent/12 ring-1 ring-inset ring-accent/20">
             <span className="h-2 w-2 rounded-full bg-accent" />
           </div>
           <span className="text-[13px] font-semibold tracking-tight text-foreground">
@@ -75,7 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setActiveView('live')}
-              className="titlebar-no-drag flex items-center gap-1.5 rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground cursor-pointer"
+              className="titlebar-no-drag flex items-center gap-1.5 rounded-full border border-border bg-surface/90 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground shadow-[var(--shadow-control)] transition-colors hover:border-border-strong hover:text-foreground cursor-pointer"
             >
               <span
                 className={cn(
@@ -89,7 +89,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           {/* Minimalist Light / Dark Mode Toggle */}
           <div
-            className="titlebar-no-drag inline-flex items-center rounded-full border border-border bg-surface-elevated p-0.5"
+            className="titlebar-no-drag inline-flex items-center rounded-full p-0.5 segmented-track"
             role="group"
             aria-label="Theme mode"
           >
@@ -102,8 +102,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               className={cn(
                 'flex h-5 w-5 items-center justify-center rounded-full transition-all cursor-pointer',
                 !isDark
-                  ? 'bg-surface text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
+                  ? 'segmented-item-active text-foreground'
+                  : 'border border-transparent text-muted-foreground hover:text-foreground'
               )}
             >
               <Sun className="h-3 w-3" />
@@ -117,8 +117,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               className={cn(
                 'flex h-5 w-5 items-center justify-center rounded-full transition-all cursor-pointer',
                 isDark
-                  ? 'bg-surface text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
+                  ? 'segmented-item-active text-foreground'
+                  : 'border border-transparent text-muted-foreground hover:text-foreground'
               )}
             >
               <Moon className="h-3 w-3" />
@@ -130,7 +130,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Main Layout */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Sidebar */}
-        <aside className="flex w-[204px] shrink-0 flex-col border-r border-border/80 bg-surface px-3 py-3.5">
+        <aside className="flex w-[210px] shrink-0 flex-col border-r border-border surface-glass px-3 py-4">
           <nav className="flex flex-col gap-1" aria-label="Primary navigation">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon
@@ -141,10 +141,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => setActiveView(item.id)}
                   className={cn(
-                    'flex h-[34px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium transition-all cursor-pointer',
+                    'flex h-9 w-full items-center gap-2.5 rounded-xl px-3 text-[12.5px] font-medium transition-all cursor-pointer',
                     active
-                      ? 'bg-surface-elevated text-foreground border border-border/80 shadow-2xs'
-                      : 'border border-transparent text-muted-foreground hover:bg-surface-hover/80 hover:text-foreground'
+                      ? 'nav-item-active text-foreground'
+                      : 'border border-transparent text-muted-foreground hover:bg-surface-hover/70 hover:text-foreground'
                   )}
                 >
                   <Icon
@@ -164,7 +164,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             })}
           </nav>
 
-          <div className="mt-auto border-t border-border/80 pt-3 px-2">
+          <div className="mt-auto border-t border-border/70 pt-3.5 px-2.5">
             <p className="text-[10.5px] text-muted-foreground/75 leading-relaxed">
               Local-first storage. Raw audio is never recorded.
             </p>
@@ -172,7 +172,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </aside>
 
         {/* View Content */}
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-transparent">
           {children}
         </main>
       </div>

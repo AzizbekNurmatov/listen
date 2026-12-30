@@ -35,10 +35,10 @@ function LevelMeter({ rms, peak, active }: { rms: number; peak: number; active: 
   const peakPct = Math.min(100, Math.round(peak * 100))
 
   return (
-    <div className="relative h-2.5 w-full overflow-hidden rounded-sm bg-muted border border-border">
+    <div className="relative h-2 w-full overflow-hidden rounded-full bg-muted border border-border">
       <div
         className={cn(
-          'h-full transition-[width] duration-75',
+          'h-full rounded-full transition-[width] duration-75',
           active
             ? rmsPct > 85
               ? 'bg-warning'
@@ -159,7 +159,7 @@ export function AudioDiagnosticsPanel() {
   return (
     <div className="space-y-4">
       {/* Device Selection */}
-      <div className="rounded-xl border border-border/80 bg-surface p-5 shadow-[var(--shadow-card)] space-y-4">
+      <div className="rounded-2xl surface-card p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-xs font-semibold">Audio Devices</h2>
@@ -215,7 +215,7 @@ export function AudioDiagnosticsPanel() {
 
           <div className="space-y-1.5">
             <Label className="flex items-center gap-1.5">
-              <MonitorSpeaker className="h-3.5 w-3.5 text-muted-foreground" />
+              <MonitorSpeaker className="h-3.5 w-3.5 text-interviewer" />
               System loopback display source
             </Label>
             <Select
@@ -247,7 +247,7 @@ export function AudioDiagnosticsPanel() {
           </div>
         </div>
 
-        <div className="flex items-start gap-2 rounded-md border border-border bg-surface-elevated px-3 py-2 text-[11px] text-muted-foreground">
+        <div className="flex items-start gap-2 rounded-xl border border-border bg-surface-elevated/65 px-3 py-2.5 text-[11px] text-muted-foreground">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
           <span>
             Electron uses a display source solely to initiate Windows loopback audio capture.
@@ -258,7 +258,7 @@ export function AudioDiagnosticsPanel() {
       </div>
 
       {/* Offline Audio Diagnostics */}
-      <div className="rounded-xl border border-border/80 bg-surface p-5 shadow-[var(--shadow-card)] space-y-4">
+      <div className="rounded-2xl surface-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xs font-semibold flex items-center gap-1.5">
@@ -313,7 +313,7 @@ export function AudioDiagnosticsPanel() {
         )}
 
         {diagError && (
-          <div className="rounded-md border border-danger/30 bg-danger-muted px-3 py-2 text-[11px] text-danger">
+          <div className="rounded-xl border border-danger/25 bg-danger-muted px-3 py-2 text-[11px] text-danger">
             {diagError}
           </div>
         )}
@@ -335,7 +335,7 @@ export function AudioDiagnosticsPanel() {
             return (
               <div
                 key={snapshot.source}
-                className="rounded-md border border-border bg-surface-elevated p-3 space-y-2.5"
+                className="rounded-xl border border-border bg-surface-elevated/65 p-3.5 space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-xs font-medium">
@@ -374,7 +374,7 @@ export function AudioDiagnosticsPanel() {
                 )}
 
                 {snapshot.error && (
-                  <p className="rounded border border-danger/30 bg-danger-muted px-2 py-1 text-[10px] text-danger">
+                  <p className="rounded-lg border border-danger/25 bg-danger-muted px-2.5 py-1.5 text-[10px] text-danger">
                     {snapshot.error}
                   </p>
                 )}

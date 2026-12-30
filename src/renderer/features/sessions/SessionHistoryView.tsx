@@ -79,15 +79,15 @@ export function SessionHistoryView() {
   return (
     <div className="flex min-h-0 flex-1 overflow-hidden">
       {/* Sessions List */}
-      <aside className="flex w-[308px] shrink-0 flex-col border-r border-border/80 bg-surface">
-        <div className="flex h-12 shrink-0 items-center justify-between border-b border-border/80 px-5">
+      <aside className="flex w-[308px] shrink-0 flex-col border-r border-border surface-glass">
+        <div className="flex h-[52px] shrink-0 items-center justify-between border-b border-border/70 px-5">
           <h1 className="text-[13px] font-semibold tracking-tight">Session History</h1>
           <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
             {sessions.length}
           </span>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-2 space-y-1">
+        <div className="min-h-0 flex-1 overflow-y-auto p-2.5 space-y-1">
           {sessions.length === 0 ? (
             <div className="p-6 text-center text-xs text-muted-foreground">
               No saved sessions yet. Completed sessions appear here automatically.
@@ -104,10 +104,10 @@ export function SessionHistoryView() {
                     if (!isEditing) void selectSession(session.id)
                   }}
                   className={cn(
-                    'group rounded-lg border px-3 py-2.5 transition-all cursor-pointer',
+                    'group rounded-xl px-3.5 py-3 transition-all cursor-pointer',
                     selected
-                      ? 'border-border/80 bg-surface-elevated shadow-2xs'
-                      : 'border-transparent hover:bg-surface-hover/70'
+                      ? 'nav-item-active'
+                      : 'border border-transparent hover:bg-surface-hover/65'
                   )}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -201,7 +201,7 @@ export function SessionHistoryView() {
           </div>
         ) : (
           <>
-            <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-surface px-5">
+            <header className="flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-border surface-glass px-5">
               <div className="flex min-w-0 items-center gap-2">
                 <h2 className="truncate text-[13px] font-semibold">
                   {selectedDetail.session.title}
@@ -241,9 +241,9 @@ export function SessionHistoryView() {
               </div>
             </header>
 
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
               <Tabs defaultValue="transcript" className="mx-auto max-w-3xl">
-                <TabsList className="mb-3">
+                <TabsList className="mb-1">
                   <TabsTrigger value="transcript">
                     Transcript ({selectedDetail.transcripts.length})
                   </TabsTrigger>
@@ -264,32 +264,38 @@ export function SessionHistoryView() {
                     </div>
                   ) : (
                     <div className="space-y-2.5">
-                      {selectedDetail.transcripts.map((entry) => (
-                        <div
-                          key={entry.id}
-                          className={cn(
-                            'rounded-xl border border-border/80 bg-surface px-4 py-3 shadow-[var(--shadow-card)]',
-                            entry.isUtteranceEnd && 'mb-3.5 border-border-strong/80'
-                          )}
-                        >
-                          <div className="mb-1 flex items-center gap-2">
-                            <Badge variant={entry.source === 'microphone' ? 'accent' : 'neutral'}>
-                              {SPEAKER_LABEL[entry.speaker]}
-                            </Badge>
-                            <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
-                              {formatDurationMs(entry.startTimeMs)}
-                            </span>
-                            {entry.isUtteranceEnd && (
-                              <span className="ml-auto text-[10px] text-muted-foreground/60">
-                                turn end
-                              </span>
+                      {selectedDetail.transcripts.map((entry) => {
+                        const isSelf = entry.source === 'microphone'
+                        return (
+                          <div
+                            key={entry.id}
+                            className={cn(
+                              'rounded-2xl border border-l-[3px] px-4 py-3.5 shadow-[var(--shadow-card)]',
+                              isSelf
+                                ? 'border-accent/20 border-l-accent transcript-card-self'
+                                : 'border-interviewer/20 border-l-interviewer transcript-card-interviewer',
+                              entry.isUtteranceEnd && 'mb-3.5'
                             )}
+                          >
+                            <div className="mb-1.5 flex items-center gap-2">
+                              <Badge variant={isSelf ? 'accent' : 'interviewer'}>
+                                {SPEAKER_LABEL[entry.speaker]}
+                              </Badge>
+                              <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                                {formatDurationMs(entry.startTimeMs)}
+                              </span>
+                              {entry.isUtteranceEnd && (
+                                <span className="ml-auto text-[10px] text-muted-foreground/60">
+                                  turn end
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[13px] leading-relaxed text-foreground">
+                              {entry.text}
+                            </p>
                           </div>
-                          <p className="text-[13px] leading-relaxed text-foreground">
-                            {entry.text}
-                          </p>
-                        </div>
-                      ))}
+                        )
+                      })}
                     </div>
                   )}
                 </TabsContent>
@@ -307,7 +313,7 @@ export function SessionHistoryView() {
                       {selectedDetail.answers.map((ans) => (
                         <div
                           key={ans.id}
-                          className="rounded-xl border border-border/80 bg-surface p-4 shadow-[var(--shadow-card)] space-y-2"
+                          className="rounded-2xl surface-card p-4 space-y-2"
                         >
                           <div className="flex flex-wrap items-center gap-1.5">
                             <Badge variant="accent" className="capitalize">

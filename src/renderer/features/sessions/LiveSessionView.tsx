@@ -209,7 +209,7 @@ export function LiveSessionView() {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {/* Session Header */}
-      <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-surface px-5">
+      <div className="flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-border surface-glass px-5">
         <div className="flex min-w-0 items-center gap-2.5">
           {editingTitle ? (
             <Input
@@ -317,7 +317,7 @@ export function LiveSessionView() {
 
       {/* Collapsible Source Status Bar */}
       {sessionInfoExpanded && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 bg-background px-5 py-2 text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 bg-transparent px-5 py-2.5 text-[11px]">
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2">
               <Mic className="h-3.5 w-3.5 text-accent" />
@@ -329,7 +329,7 @@ export function LiveSessionView() {
             <div className="h-3.5 w-px bg-border" />
 
             <div className="flex items-center gap-2">
-              <MonitorSpeaker className="h-3.5 w-3.5 text-muted-foreground" />
+              <MonitorSpeaker className="h-3.5 w-3.5 text-interviewer" />
               <span className="text-muted-foreground">System:</span>
               <span className="font-medium capitalize text-foreground">{sysStatus.status}</span>
               <MiniLevelBar level={sysStatus.levelRms} active={sysStatus.status === 'active'} />

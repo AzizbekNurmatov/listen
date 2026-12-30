@@ -231,7 +231,7 @@ export function DocumentDropzone({
 
             {existingDocument.documentMeta?.warnings &&
               existingDocument.documentMeta.warnings.length > 0 && (
-                <div className="rounded border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-[10px] text-warning">
+                <div className="rounded-lg border border-warning/25 bg-warning/8 px-2.5 py-1.5 text-[10px] text-warning">
                   {existingDocument.documentMeta.warnings.map((warning) => (
                     <p key={warning}>{warning}</p>
                   ))}
@@ -239,7 +239,7 @@ export function DocumentDropzone({
               )}
 
             {previewOpen && (
-              <pre className="max-h-56 overflow-y-auto whitespace-pre-wrap break-words rounded border border-border bg-background/80 p-2.5 font-mono text-[11px] leading-relaxed text-muted-foreground">
+              <pre className="max-h-56 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-background/80 p-2.5 font-mono text-[11px] leading-relaxed text-muted-foreground">
                 {existingDocument.content}
               </pre>
             )}
@@ -247,7 +247,7 @@ export function DocumentDropzone({
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted-foreground">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground shadow-[var(--shadow-control)]">
                 <Upload className="h-3.5 w-3.5" />
               </div>
               <div>
@@ -270,7 +270,7 @@ export function DocumentDropzone({
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger-muted px-3 py-2 text-[11px] text-danger">
+        <div className="flex items-start gap-2 rounded-xl border border-danger/25 bg-danger-muted px-3 py-2 text-[11px] text-danger">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <div className="space-y-1">
             <p>{error.message}</p>

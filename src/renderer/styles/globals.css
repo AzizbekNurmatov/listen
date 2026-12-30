@@ -24,6 +24,9 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-surface-glass: var(--surface-glass);
+  --color-segmented: var(--segmented-bg);
+  --color-segmented-active: var(--segmented-active-bg);
   --color-danger-muted: var(--danger-muted);
 }
 
@@ -52,32 +55,102 @@
   --danger: #f87171;
   --danger-muted: rgba(248, 113, 113, 0.12);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --surface-glass: var(--surface);
+  --canvas-bg: var(--bg);
+  --glass-blur: 0px;
+  --overlay-bg: rgba(0, 0, 0, 0.5);
+  --segmented-bg: rgba(255, 255, 255, 0.04);
+  --segmented-active-bg: #1c1f26;
+  --segmented-active-border: rgba(255, 255, 255, 0.08);
+  --nav-active-bg: var(--surface-elevated);
+  --nav-active-border: rgba(34, 37, 44, 0.8);
+  --btn-primary-bg: none;
+  --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-btn-primary: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-elevated: 0 16px 40px rgba(0, 0, 0, 0.45);
+  --transcript-interviewer-bg: var(--interviewer-surface);
+  --transcript-interviewer-selected-bg: rgba(45, 212, 191, 0.1);
+  --transcript-interviewer-interim-bg: rgba(45, 212, 191, 0.042);
+  --transcript-self-bg: var(--self-surface);
+  --transcript-self-selected-bg: rgba(99, 102, 241, 0.1);
+  --transcript-self-interim-bg: rgba(99, 102, 241, 0.055);
 }
 
 .light {
   color-scheme: light;
-  --bg: #f8f9fb;
+  --bg: #f6f5f1;
+  --canvas-bg:
+    radial-gradient(920px circle at 12% -12%, rgba(12, 124, 115, 0.055), transparent 52%),
+    radial-gradient(880px circle at 92% -10%, rgba(91, 80, 230, 0.055), transparent 50%),
+    linear-gradient(180deg, #faf9f6 0%, #f4f2ec 100%);
   --surface: #ffffff;
-  --surface-elevated: #f3f4f6;
-  --surface-hover: #eceef2;
-  --fg: #111827;
-  --muted: #eef0f4;
-  --muted-fg: #6b7280;
-  --border: #e5e7eb;
-  --border-strong: #d1d5db;
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-muted: rgba(79, 70, 229, 0.08);
+  --surface-glass: rgba(255, 255, 255, 0.74);
+  --surface-elevated: #f1efe9;
+  --surface-hover: #eae7df;
+  --fg: #18181b;
+  --muted: #eceae3;
+  --muted-fg: #636059;
+  --border: rgba(24, 24, 27, 0.08);
+  --border-strong: rgba(24, 24, 27, 0.15);
+  --accent: #5b50e6;
+  --accent-hover: #493dd4;
+  --accent-muted: rgba(91, 80, 230, 0.09);
   --accent-fg: #ffffff;
-  --interviewer: #0f766e;
-  --interviewer-muted: rgba(15, 118, 110, 0.1);
-  --interviewer-surface: rgba(13, 148, 136, 0.055);
-  --self-surface: rgba(79, 70, 229, 0.055);
-  --success: #059669;
-  --warning: #d97706;
+  --interviewer: #0c7c73;
+  --interviewer-muted: rgba(12, 124, 115, 0.1);
+  --interviewer-surface: rgba(12, 124, 115, 0.055);
+  --self-surface: rgba(91, 80, 230, 0.055);
+  --success: #047857;
+  --warning: #b45309;
   --danger: #dc2626;
   --danger-muted: rgba(220, 38, 38, 0.08);
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --glass-blur: 12px;
+  --overlay-bg: rgba(24, 24, 27, 0.24);
+  --segmented-bg: rgba(24, 24, 27, 0.045);
+  --segmented-active-bg: #ffffff;
+  --segmented-active-border: rgba(24, 24, 27, 0.07);
+  --nav-active-bg: rgba(255, 255, 255, 0.92);
+  --nav-active-border: rgba(24, 24, 27, 0.08);
+  --btn-primary-bg: linear-gradient(180deg, #685ef0 0%, #5246dc 100%);
+  --shadow-card: 0 1px 2px rgba(24, 24, 27, 0.04), 0 6px 16px -6px rgba(24, 24, 27, 0.06);
+  --shadow-control: 0 1px 2px rgba(24, 24, 27, 0.05), 0 0 0 0.5px rgba(24, 24, 27, 0.04);
+  --shadow-btn-primary:
+    0 1px 2px rgba(73, 61, 212, 0.28),
+    0 4px 12px -4px rgba(91, 80, 230, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --shadow-elevated:
+    0 16px 36px -10px rgba(24, 24, 27, 0.14),
+    0 4px 12px -4px rgba(24, 24, 27, 0.06);
+  --transcript-interviewer-bg: linear-gradient(
+    135deg,
+    rgba(12, 124, 115, 0.075) 0%,
+    rgba(255, 255, 255, 0.9) 100%
+  );
+  --transcript-interviewer-selected-bg: linear-gradient(
+    135deg,
+    rgba(12, 124, 115, 0.14) 0%,
+    rgba(255, 255, 255, 0.94) 100%
+  );
+  --transcript-interviewer-interim-bg: linear-gradient(
+    135deg,
+    rgba(12, 124, 115, 0.05) 0%,
+    rgba(255, 255, 255, 0.72) 100%
+  );
+  --transcript-self-bg: linear-gradient(
+    135deg,
+    rgba(91, 80, 230, 0.075) 0%,
+    rgba(255, 255, 255, 0.9) 100%
+  );
+  --transcript-self-selected-bg: linear-gradient(
+    135deg,
+    rgba(91, 80, 230, 0.14) 0%,
+    rgba(255, 255, 255, 0.94) 100%
+  );
+  --transcript-self-interim-bg: linear-gradient(
+    135deg,
+    rgba(91, 80, 230, 0.05) 0%,
+    rgba(255, 255, 255, 0.72) 100%
+  );
 }
 
 @layer base {
@@ -100,6 +173,7 @@
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     transition: background-color 150ms ease, color 150ms ease;
   }
 
@@ -119,6 +193,65 @@
 
   ::-webkit-scrollbar-thumb:hover {
     background-color: var(--muted-fg);
+  }
+}
+
+@layer components {
+  .surface-canvas {
+    background: var(--canvas-bg);
+  }
+
+  .surface-glass {
+    background-color: var(--surface-glass);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+  }
+
+  .surface-card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-card);
+  }
+
+  .segmented-track {
+    background-color: var(--segmented-bg);
+    border: 1px solid var(--border);
+  }
+
+  .segmented-item-active {
+    background-color: var(--segmented-active-bg);
+    border: 1px solid var(--segmented-active-border);
+    box-shadow: var(--shadow-control);
+  }
+
+  .nav-item-active {
+    background-color: var(--nav-active-bg);
+    border: 1px solid var(--nav-active-border);
+    box-shadow: var(--shadow-control);
+  }
+
+  .transcript-card-interviewer {
+    background: var(--transcript-interviewer-bg);
+  }
+
+  .transcript-card-interviewer-selected {
+    background: var(--transcript-interviewer-selected-bg);
+  }
+
+  .transcript-card-interviewer-interim {
+    background: var(--transcript-interviewer-interim-bg);
+  }
+
+  .transcript-card-self {
+    background: var(--transcript-self-bg);
+  }
+
+  .transcript-card-self-selected {
+    background: var(--transcript-self-selected-bg);
+  }
+
+  .transcript-card-self-interim {
+    background: var(--transcript-self-interim-bg);
   }
 }
 
