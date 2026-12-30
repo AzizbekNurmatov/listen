@@ -1,12 +1,29 @@
-import { Sparkles } from 'lucide-react'
+import { Mic, MonitorSpeaker, Sparkles } from 'lucide-react'
 import { formatDurationMs } from '@shared/utils/format'
 import {
   SPEAKER_LABEL,
   type InterimTranscriptEntry,
+  type SpeakerRole,
   type TranscriptEntry
 } from '@shared/types/transcript'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
+
+function SpeakerBadge({ speaker, isSelf }: { speaker: SpeakerRole; isSelf: boolean }) {
+  const Icon = isSelf ? Mic : MonitorSpeaker
+  return (
+    <Badge
+      variant={isSelf ? 'accent' : 'interviewer'}
+      className={cn(
+        'gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold tracking-tight',
+        isSelf ? 'border-accent/35 text-accent-hover' : 'border-interviewer/35'
+      )}
+    >
+      <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <span>{SPEAKER_LABEL[speaker]}</span>
+    </Badge>
+  )
+}
 
 interface TranscriptRowProps {
   entry: TranscriptEntry
@@ -35,25 +52,25 @@ export function TranscriptRow({
         }
       }}
       className={cn(
-        'group rounded-xl border px-4 py-3 transition-all shadow-[var(--shadow-card)]',
+        'group rounded-xl border border-l-[3px] px-4 py-3 transition-all shadow-[var(--shadow-card)]',
         onSelect && 'cursor-pointer',
         selected
-          ? 'border-accent bg-accent-muted/50 ring-1 ring-accent/30'
+          ? isSelf
+            ? 'border-accent/70 border-l-accent bg-accent-muted/45 ring-1 ring-accent/35'
+            : 'border-interviewer/70 border-l-interviewer bg-interviewer-muted/45 ring-1 ring-interviewer/35'
           : isSelf
-            ? 'border-accent/20 bg-accent-muted/25 hover:border-accent/40'
-            : 'border-border/80 bg-surface hover:border-border-strong',
+            ? 'border-accent/20 border-l-accent bg-self-surface hover:border-accent/40 hover:border-l-accent'
+            : 'border-interviewer/20 border-l-interviewer bg-interviewer-surface hover:border-interviewer/40 hover:border-l-interviewer',
         entry.isUtteranceEnd && 'mb-3'
       )}
     >
-      <div className="mb-1 flex items-center gap-2">
-        <Badge variant={isSelf ? 'accent' : 'neutral'}>
-          {SPEAKER_LABEL[entry.speaker]}
-        </Badge>
+      <div className="mb-1.5 flex items-center gap-2">
+        <SpeakerBadge speaker={entry.speaker} isSelf={isSelf} />
         <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
           {formatDurationMs(entry.startTimeMs)}
         </span>
         {selected && (
-          <Badge variant="accent" className="text-[10px]">
+          <Badge variant={isSelf ? 'accent' : 'interviewer'} className="text-[10px]">
             Selected
           </Badge>
         )}
@@ -78,7 +95,10 @@ export function TranscriptRow({
           )}
           {entry.isUtteranceEnd && (
             <span
-              className="h-1 w-1 rounded-full bg-muted-foreground/35"
+              className={cn(
+                'h-1 w-1 rounded-full',
+                isSelf ? 'bg-accent/45' : 'bg-interviewer/45'
+              )}
               title="Utterance end"
             />
           )}
@@ -97,25 +117,33 @@ export function InterimTranscriptRow({ entry }: { entry: InterimTranscriptEntry 
   return (
     <article
       className={cn(
-        'rounded-xl border border-dashed px-4 py-3',
+        'rounded-xl border border-dashed border-l-[3px] [border-left-style:solid] px-4 py-3',
         isSelf
-          ? 'border-accent/35 bg-accent-muted/15'
-          : 'border-border-strong/70 bg-surface/60'
+          ? 'border-accent/35 border-l-accent/80 bg-self-surface/70'
+          : 'border-interviewer/35 border-l-interviewer/80 bg-interviewer-surface/70'
       )}
     >
-      <div className="mb-1 flex items-center gap-2">
-        <Badge variant={isSelf ? 'accent' : 'neutral'}>
-          {SPEAKER_LABEL[entry.speaker]}
-        </Badge>
+      <div className="mb-1.5 flex items-center gap-2">
+        <SpeakerBadge speaker={entry.speaker} isSelf={isSelf} />
         <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
           {formatDurationMs(entry.startTimeMs)}
         </span>
-        <span className="ml-auto inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-          <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
+        <span
+          className={cn(
+            'ml-auto inline-flex items-center gap-1 text-[10px]',
+            isSelf ? 'text-accent-hover' : 'text-interviewer'
+          )}
+        >
+          <span
+            className={cn(
+              'h-1.5 w-1.5 rounded-full animate-pulse',
+              isSelf ? 'bg-accent' : 'bg-interviewer'
+            )}
+          />
           live
         </span>
       </div>
-      <p className="text-[13px] italic leading-relaxed text-muted-foreground whitespace-pre-wrap break-words">
+      <p className="text-[13px] italic leading-relaxed text-foreground/80 whitespace-pre-wrap break-words">
         {entry.text}
       </p>
     </article>

@@ -17,6 +17,10 @@
   --color-accent-hover: var(--accent-hover);
   --color-accent-muted: var(--accent-muted);
   --color-accent-foreground: var(--accent-fg);
+  --color-interviewer: var(--interviewer);
+  --color-interviewer-muted: var(--interviewer-muted);
+  --color-interviewer-surface: var(--interviewer-surface);
+  --color-self-surface: var(--self-surface);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
@@ -39,6 +43,10 @@
   --accent-hover: #818cf8;
   --accent-muted: rgba(99, 102, 241, 0.14);
   --accent-fg: #ffffff;
+  --interviewer: #2dd4bf;
+  --interviewer-muted: rgba(45, 212, 191, 0.14);
+  --interviewer-surface: rgba(45, 212, 191, 0.06);
+  --self-surface: rgba(99, 102, 241, 0.08);
   --success: #34d399;
   --warning: #f59e0b;
   --danger: #f87171;
@@ -61,6 +69,10 @@
   --accent-hover: #4338ca;
   --accent-muted: rgba(79, 70, 229, 0.08);
   --accent-fg: #ffffff;
+  --interviewer: #0f766e;
+  --interviewer-muted: rgba(15, 118, 110, 0.1);
+  --interviewer-surface: rgba(13, 148, 136, 0.055);
+  --self-surface: rgba(79, 70, 229, 0.055);
   --success: #059669;
   --warning: #d97706;
   --danger: #dc2626;

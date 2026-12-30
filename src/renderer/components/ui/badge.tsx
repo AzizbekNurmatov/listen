@@ -9,6 +9,7 @@ const badgeVariants = cva(
       variant: {
         neutral: 'border-border/80 bg-surface-elevated text-muted-foreground',
         accent: 'border-accent/25 bg-accent-muted text-accent',
+        interviewer: 'border-interviewer/30 bg-interviewer-muted text-interviewer',
         success: 'border-success/25 bg-success/10 text-success',
         warning: 'border-warning/30 bg-warning/10 text-warning',
         danger: 'border-danger/30 bg-danger-muted text-danger'
