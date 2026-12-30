@@ -330,4 +330,62 @@ describe('Session lifecycle & transcription integration', () => {
     expect(db.getSession(active.sessionId!)).toBeNull()
     expect(db.getSessionTranscripts(active.sessionId!)).toHaveLength(0)
   })
+
+  it('persists grouped interviewer segments as one turn and flushes trailing interim on session end', async () => {
+    const active = await sessionManager.start({
+      title: 'Turn Grouping Persistence Test',
+      enableMicrophone: true,
+      enableSystemAudio: true,
+      consentConfirmed: true
+    })
+
+    const [, sysSocket] = sockets
+
+    sysSocket.emitJson({
+      type: 'Results',
+      start: 0.5,
+      duration: 1.4,
+      is_final: true,
+      speech_final: true,
+      channel: { alternatives: [{ transcript: 'Can you walk me through' }] }
+    })
+    sysSocket.emitJson({
+      type: 'Results',
+      start: 2.2,
+      duration: 1.6,
+      is_final: true,
+      speech_final: false,
+      channel: { alternatives: [{ transcript: 'a scaling challenge you faced' }] }
+    })
+    // Leave trailing unfinalized interim when session ends.
+    sysSocket.emitJson({
+      type: 'Results',
+      start: 4.1,
+      duration: 1.0,
+      is_final: false,
+      speech_final: false,
+      channel: { alternatives: [{ transcript: 'in production recently?' }] }
+    })
+
+    const cachedBeforeEnd = transcriptionManager.getSessionTranscriptEntries(active.sessionId!)
+    expect(cachedBeforeEnd).toHaveLength(1)
+    expect(cachedBeforeEnd[0].text).toBe('Can you walk me through a scaling challenge you faced')
+
+    await sessionManager.end()
+
+    const cachedAfterEnd = transcriptionManager.getSessionTranscriptEntries(active.sessionId!)
+    expect(cachedAfterEnd).toHaveLength(1)
+    expect(cachedAfterEnd[0].text).toBe(
+      'Can you walk me through a scaling challenge you faced in production recently?'
+    )
+    expect(cachedAfterEnd[0].isUtteranceEnd).toBe(true)
+
+    const detail = sessionManager.getSessionDetail(active.sessionId!)
+    expect(detail?.transcripts).toHaveLength(1)
+    expect(detail?.transcripts[0].id).toBe(cachedAfterEnd[0].id)
+    expect(detail?.transcripts[0].text).toBe(
+      'Can you walk me through a scaling challenge you faced in production recently?'
+    )
+    expect(detail?.transcripts[0].isUtteranceEnd).toBe(true)
+  })
 })

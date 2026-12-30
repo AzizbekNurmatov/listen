@@ -82,6 +82,8 @@ export function LiveTranscriptPanel({ sessionStatus }: { sessionStatus: SessionS
     setShowJumpButton(!following && totalItems > 0)
   }, [totalItems])
 
+  const lastEntry = entries.length > 0 ? entries[entries.length - 1] : null
+
   useEffect(() => {
     if (isFollowingRef.current) {
       const el = scrollRef.current
@@ -89,7 +91,13 @@ export function LiveTranscriptPanel({ sessionStatus }: { sessionStatus: SessionS
         el.scrollTop = el.scrollHeight
       }
     }
-  }, [entries.length, interims.system?.text, interims.microphone?.text])
+  }, [
+    entries.length,
+    lastEntry?.id,
+    lastEntry?.text,
+    interims.system?.text,
+    interims.microphone?.text
+  ])
 
   const handleInjectFixture = async (fixtureId: string) => {
     if (!activeSessionId || !fixtureId || injecting) return

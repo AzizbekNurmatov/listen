@@ -13,29 +13,71 @@ function normalizeText(text: string): string {
   return text.trim().replace(/\s+/g, ' ').toLowerCase()
 }
 
+function joinSegmentText(existing: string, addition: string): string {
+  if (!existing) return addition
+  if (/^[,.;:!?]/.test(addition)) {
+    return `${existing}${addition}`
+  }
+  return `${existing} ${addition}`
+}
+
+function endsWithTerminalPunctuation(text: string): boolean {
+  return /[.!?]["')\]]*$/.test(text.trim())
+}
+
+export interface TranscriptProcessorOptions {
+  dedupeWindowMs?: number
+  turnPauseThresholdMs?: number
+  softMaxTurnChars?: number
+  maxTurnChars?: number
+}
+
+interface RecordedSegment {
+  normalizedText: string
+  startTimeMs: number
+  entryId: string
+}
+
 interface SourceState {
   activeInterimId: string | null
+  activeInterim: InterimTranscriptEntry | null
   turnSequence: number
+  activeTurn: TranscriptEntry | null
   lastFinalEntry: TranscriptEntry | null
   recentFinals: TranscriptEntry[]
+  recentSegments: RecordedSegment[]
 }
 
 const MAX_RECENT_FINALS = 20
+const MAX_RECENT_SEGMENTS = 40
 
 /**
  * Normalizes Deepgram Results and UtteranceEnd events from two independent audio sources
  * onto a single unified session timeline with:
  * - In-place interim updates (stable ID per source turn)
- * - Finalized transcript deduplication (protects against reconnect overlaps)
- * - Distinct tracking of `isFinal` vs `isUtteranceEnd`
+ * - Continuous same-speaker turn grouping across brief pauses and split sentences
+ * - Per-segment finalized deduplication (protects against reconnect overlaps)
+ * - Independent handling of overlapping speech and cross-speaker turn transitions
+ * - Graceful flush on pause/end to preserve trailing buffered speech
  */
 export class TranscriptProcessor {
   private sessionId: string | null = null
   private readonly dedupeWindowMs: number
+  private readonly turnPauseThresholdMs: number
+  private readonly softMaxTurnChars: number
+  private readonly maxTurnChars: number
   private readonly sources: Record<AudioSource, SourceState>
 
-  constructor(dedupeWindowMs: number = TRANSCRIPTION_DEFAULTS.dedupeWindowMs) {
-    this.dedupeWindowMs = dedupeWindowMs
+  constructor(options: number | TranscriptProcessorOptions = {}) {
+    const resolved: TranscriptProcessorOptions =
+      typeof options === 'number' ? { dedupeWindowMs: options } : options
+
+    this.dedupeWindowMs = resolved.dedupeWindowMs ?? TRANSCRIPTION_DEFAULTS.dedupeWindowMs
+    this.turnPauseThresholdMs =
+      resolved.turnPauseThresholdMs ?? TRANSCRIPTION_DEFAULTS.turnPauseThresholdMs
+    this.softMaxTurnChars = resolved.softMaxTurnChars ?? TRANSCRIPTION_DEFAULTS.softMaxTurnChars
+    this.maxTurnChars = resolved.maxTurnChars ?? TRANSCRIPTION_DEFAULTS.maxTurnChars
+
     this.sources = {
       system: this.emptySourceState(),
       microphone: this.emptySourceState()
@@ -45,9 +87,12 @@ export class TranscriptProcessor {
   private emptySourceState(): SourceState {
     return {
       activeInterimId: null,
+      activeInterim: null,
       turnSequence: 0,
+      activeTurn: null,
       lastFinalEntry: null,
-      recentFinals: []
+      recentFinals: [],
+      recentSegments: []
     }
   }
 
@@ -61,11 +106,47 @@ export class TranscriptProcessor {
     const state = this.sources[source]
     if (!state.activeInterimId || !this.sessionId) return null
     state.activeInterimId = null
+    state.activeInterim = null
     return {
       type: 'interim_clear',
       source,
       sessionId: this.sessionId
     }
+  }
+
+  flush(source?: AudioSource, nowIso: string = new Date().toISOString()): TranscriptEvent[] {
+    if (!this.sessionId) return []
+
+    const targets: AudioSource[] = source ? [source] : ['system', 'microphone']
+    const events: TranscriptEvent[] = []
+
+    for (const targetSource of targets) {
+      const state = this.sources[targetSource]
+      const interim = state.activeInterim
+      if (interim && interim.text.trim().length > 0) {
+        events.push(
+          ...this.commitFinalSegment(
+            targetSource,
+            interim.text.trim(),
+            interim.startTimeMs,
+            interim.endTimeMs,
+            nowIso,
+            false
+          )
+        )
+      } else if (state.activeInterimId) {
+        state.activeInterimId = null
+        state.activeInterim = null
+        events.push({ type: 'interim_clear', source: targetSource, sessionId: this.sessionId })
+      }
+
+      const sealed = this.sealActiveTurn(targetSource)
+      if (sealed) {
+        events.push(sealed)
+      }
+    }
+
+    return events
   }
 
   processMessage(
@@ -80,19 +161,8 @@ export class TranscriptProcessor {
     const speaker = SPEAKER_FOR_SOURCE[source]
 
     if (message.type === 'UtteranceEnd') {
-      const target = state.lastFinalEntry
-      if (!target || target.isUtteranceEnd) {
-        return []
-      }
-      target.isUtteranceEnd = true
-      return [
-        {
-          type: 'utterance_end',
-          sessionId: this.sessionId,
-          source,
-          entryId: target.id
-        }
-      ]
+      const sealed = this.sealActiveTurn(source)
+      return sealed ? [sealed] : []
     }
 
     if (message.type !== 'Results') {
@@ -110,25 +180,13 @@ export class TranscriptProcessor {
     const rawTranscript = result.channel?.alternatives?.[0]?.transcript ?? ''
     const trimmed = rawTranscript.trim()
     const isFinal = Boolean(result.is_final)
-    const isSpeechFinal = Boolean(result.speech_final)
 
     if (!trimmed) {
-      // Empty final with speech_final closes the previous finalized segment's utterance.
-      if (isFinal && isSpeechFinal && state.lastFinalEntry && !state.lastFinalEntry.isUtteranceEnd) {
-        state.lastFinalEntry.isUtteranceEnd = true
-        const events: TranscriptEvent[] = [
-          {
-            type: 'utterance_end',
-            sessionId: this.sessionId,
-            source,
-            entryId: state.lastFinalEntry.id
-          }
-        ]
-        if (state.activeInterimId) {
-          state.activeInterimId = null
-          events.push({ type: 'interim_clear', source, sessionId: this.sessionId })
-        }
-        return events
+      // Do not seal the active turn on empty speech_final: brief ~400ms pauses should stay grouped.
+      if (isFinal && state.activeInterimId) {
+        state.activeInterimId = null
+        state.activeInterim = null
+        return [{ type: 'interim_clear', source, sessionId: this.sessionId }]
       }
       return []
     }
@@ -153,33 +211,69 @@ export class TranscriptProcessor {
         endTimeMs,
         updatedAt: nowIso
       }
-      return [{ type: 'interim', entry: interim }]
+      state.activeInterim = interim
+      return [{ type: 'interim', entry: { ...interim } }]
     }
 
-    // Finalized segment: deduplicate against recent finalized entries from the same source.
+    return this.commitFinalSegment(source, trimmed, startTimeMs, endTimeMs, nowIso, true)
+  }
+
+  private commitFinalSegment(
+    source: AudioSource,
+    trimmed: string,
+    startTimeMs: number,
+    endTimeMs: number,
+    nowIso: string,
+    allowCrossSeal: boolean
+  ): TranscriptEvent[] {
+    if (!this.sessionId) return []
+
+    const state = this.sources[source]
+    const speaker = SPEAKER_FOR_SOURCE[source]
     const normalized = normalizeText(trimmed)
-    const duplicate = state.recentFinals.find(
+    const duplicate = state.recentSegments.find(
       (prev) =>
-        normalizeText(prev.text) === normalized &&
+        prev.normalizedText === normalized &&
         Math.abs(prev.startTimeMs - startTimeMs) <= this.dedupeWindowMs
     )
 
     state.activeInterimId = null
+    state.activeInterim = null
 
     if (duplicate) {
-      const events: TranscriptEvent[] = [
-        { type: 'interim_clear', source, sessionId: this.sessionId }
-      ]
-      if (isSpeechFinal && !duplicate.isUtteranceEnd) {
-        duplicate.isUtteranceEnd = true
-        events.push({
-          type: 'utterance_end',
-          sessionId: this.sessionId,
-          source,
-          entryId: duplicate.id
-        })
+      return [{ type: 'interim_clear', source, sessionId: this.sessionId }]
+    }
+
+    const events: TranscriptEvent[] = []
+    const otherSource: AudioSource = source === 'system' ? 'microphone' : 'system'
+
+    if (allowCrossSeal) {
+      const otherActiveTurn = this.sources[otherSource].activeTurn
+      if (otherActiveTurn && startTimeMs >= otherActiveTurn.endTimeMs) {
+        const sealedOther = this.sealActiveTurn(otherSource)
+        if (sealedOther) {
+          events.push(sealedOther)
+        }
       }
+    }
+
+    if (
+      state.activeTurn &&
+      this.canMergeIntoActiveTurn(source, state.activeTurn, startTimeMs, trimmed)
+    ) {
+      state.activeTurn.text = joinSegmentText(state.activeTurn.text, trimmed)
+      state.activeTurn.endTimeMs = Math.max(state.activeTurn.endTimeMs, endTimeMs)
+      state.activeTurn.isUtteranceEnd = false
+      this.recordSegment(state, normalized, startTimeMs, state.activeTurn.id)
+      events.push({ type: 'final', entry: { ...state.activeTurn } })
       return events
+    }
+
+    if (state.activeTurn) {
+      const sealedCurrent = this.sealActiveTurn(source)
+      if (sealedCurrent) {
+        events.push(sealedCurrent)
+      }
     }
 
     const entry: TranscriptEntry = {
@@ -191,20 +285,89 @@ export class TranscriptProcessor {
       startTimeMs,
       endTimeMs,
       isFinal: true,
-      isUtteranceEnd: isSpeechFinal,
+      isUtteranceEnd: false,
       createdAt: nowIso
     }
 
+    state.activeTurn = entry
     state.lastFinalEntry = entry
     state.recentFinals.push(entry)
     if (state.recentFinals.length > MAX_RECENT_FINALS) {
       state.recentFinals.shift()
     }
+    this.recordSegment(state, normalized, startTimeMs, entry.id)
 
-    return [{ type: 'final', entry }]
+    events.push({ type: 'final', entry: { ...entry } })
+    return events
+  }
+
+  private canMergeIntoActiveTurn(
+    source: AudioSource,
+    activeTurn: TranscriptEntry,
+    segmentStartMs: number,
+    segmentText: string
+  ): boolean {
+    if (segmentStartMs - activeTurn.endTimeMs > this.turnPauseThresholdMs) {
+      return false
+    }
+
+    const otherSource: AudioSource = source === 'system' ? 'microphone' : 'system'
+    const otherLast = this.sources[otherSource].lastFinalEntry
+    if (
+      otherLast &&
+      otherLast.endTimeMs > activeTurn.endTimeMs &&
+      segmentStartMs >= otherLast.endTimeMs
+    ) {
+      return false
+    }
+
+    const mergedLength = joinSegmentText(activeTurn.text, segmentText).length
+    if (mergedLength > this.maxTurnChars) {
+      return false
+    }
+
+    if (
+      activeTurn.text.length >= this.softMaxTurnChars &&
+      endsWithTerminalPunctuation(activeTurn.text)
+    ) {
+      return false
+    }
+
+    return true
+  }
+
+  private sealActiveTurn(source: AudioSource): TranscriptEvent | null {
+    if (!this.sessionId) return null
+    const state = this.sources[source]
+    const target = state.activeTurn
+    if (!target) return null
+
+    state.activeTurn = null
+    if (target.isUtteranceEnd) return null
+
+    target.isUtteranceEnd = true
+    return {
+      type: 'utterance_end',
+      sessionId: this.sessionId,
+      source,
+      entryId: target.id
+    }
+  }
+
+  private recordSegment(
+    state: SourceState,
+    normalizedText: string,
+    startTimeMs: number,
+    entryId: string
+  ): void {
+    state.recentSegments.push({ normalizedText, startTimeMs, entryId })
+    if (state.recentSegments.length > MAX_RECENT_SEGMENTS) {
+      state.recentSegments.shift()
+    }
   }
 
   getEntryById(source: AudioSource, entryId: string): TranscriptEntry | null {
-    return this.sources[source].recentFinals.find((entry) => entry.id === entryId) ?? null
+    const found = this.sources[source].recentFinals.find((entry) => entry.id === entryId)
+    return found ? { ...found } : null
   }
 }

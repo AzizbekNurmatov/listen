@@ -104,7 +104,7 @@ export class TranscriptionManager implements SessionTranscriptionHooks {
   getSessionTranscriptEntries(sessionId: string): TranscriptEntry[] {
     const cached = this.sessionEntriesCache.get(sessionId)
     if (cached && cached.length > 0) {
-      return [...cached]
+      return cached.map((entry) => ({ ...entry }))
     }
     return this.db.getSessionTranscripts(sessionId)
   }
@@ -167,9 +167,9 @@ export class TranscriptionManager implements SessionTranscriptionHooks {
     const existing = this.sessionEntriesCache.get(entry.sessionId) ?? []
     const idx = existing.findIndex((item) => item.id === entry.id)
     if (idx !== -1) {
-      existing[idx] = entry
+      existing[idx] = { ...entry }
     } else {
-      existing.push(entry)
+      existing.push({ ...entry })
       existing.sort((a, b) => {
         if (a.startTimeMs !== b.startTimeMs) return a.startTimeMs - b.startTimeMs
         return a.createdAt.localeCompare(b.createdAt)
@@ -210,11 +210,7 @@ export class TranscriptionManager implements SessionTranscriptionHooks {
   async pauseSession(sessionId: string): Promise<void> {
     if (this.activeSessionId !== sessionId) return
     await this.closeAllStreams(true)
-
-    const micClear = this.processor.clearInterim('microphone')
-    if (micClear) this.callbacks.onTranscriptEvent?.(micClear)
-    const sysClear = this.processor.clearInterim('system')
-    if (sysClear) this.callbacks.onTranscriptEvent?.(sysClear)
+    this.dispatchProcessorEvents(this.processor.flush())
   }
 
   async resumeSession(params: {
@@ -235,12 +231,7 @@ export class TranscriptionManager implements SessionTranscriptionHooks {
   async endSession(sessionId: string): Promise<void> {
     if (this.activeSessionId !== sessionId) return
     await this.closeAllStreams(true)
-
-    const micClear = this.processor.clearInterim('microphone')
-    if (micClear) this.callbacks.onTranscriptEvent?.(micClear)
-    const sysClear = this.processor.clearInterim('system')
-    if (sysClear) this.callbacks.onTranscriptEvent?.(sysClear)
-
+    this.dispatchProcessorEvents(this.processor.flush())
     this.activeSessionId = null
   }
 
@@ -364,6 +355,10 @@ export class TranscriptionManager implements SessionTranscriptionHooks {
     anchorOffsetMs: number
   ): void {
     const events = this.processor.processMessage(source, message, anchorOffsetMs)
+    this.dispatchProcessorEvents(events)
+  }
+
+  private dispatchProcessorEvents(events: TranscriptEvent[]): void {
     for (const event of events) {
       if (event.type === 'final') {
         if (this.retainTranscripts) {
