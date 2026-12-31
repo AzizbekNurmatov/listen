@@ -149,11 +149,11 @@ export function DocumentDropzone({
         onDragLeave={onDragLeave}
         onDrop={onDrop}
         className={cn(
-          'rounded-xl border border-dashed transition-all',
+          'rounded-2xl border border-dashed transition-all',
           dragging
             ? 'border-accent bg-accent-muted/35'
-            : 'border-border-strong/80 bg-surface-elevated/50 hover:border-border-strong',
-          compact ? 'px-3.5 py-2.5' : 'px-4 py-4'
+            : 'border-border-strong/75 bg-muted/40 hover:border-border-strong hover:bg-muted/60',
+          compact ? 'px-4 py-3' : 'px-4.5 py-4.5'
         )}
       >
         {parsing ? (
@@ -247,7 +247,7 @@ export function DocumentDropzone({
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground shadow-[var(--shadow-control)]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl glass-pill text-accent">
                 <Upload className="h-3.5 w-3.5" />
               </div>
               <div>
@@ -270,7 +270,7 @@ export function DocumentDropzone({
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-xl border border-danger/25 bg-danger-muted px-3 py-2 text-[11px] text-danger">
+        <div className="flex items-start gap-2 rounded-2xl border border-danger/25 bg-danger-muted px-3.5 py-2.5 text-[11px] text-danger">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <div className="space-y-1">
             <p>{error.message}</p>

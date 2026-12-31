@@ -5,7 +5,11 @@ import {
   Database,
   KeyRound,
   Loader2,
+  Monitor,
+  Moon,
+  Settings,
   Sparkles,
+  Sun,
   Trash2,
   Wifi
 } from 'lucide-react'
@@ -116,12 +120,17 @@ export function SettingsView() {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <header className="flex h-[52px] shrink-0 items-center border-b border-border surface-glass px-6">
-        <h1 className="text-[13px] font-semibold tracking-tight">Settings</h1>
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
+      <header className="flex shrink-0 items-center justify-between rounded-[20px] glass-panel px-5 py-3">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-6.5 w-6.5 items-center justify-center rounded-xl bg-accent/14 text-accent">
+            <Settings className="h-3.5 w-3.5" />
+          </span>
+          <h1 className="text-[14px] font-semibold tracking-tight">Settings</h1>
+        </div>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+      <div className="min-h-0 flex-1 overflow-y-auto pr-1 pb-2">
         <div className="mx-auto max-w-2xl">
           <Tabs
             value={settingsTab}
@@ -143,7 +152,7 @@ export function SettingsView() {
                 </div>
               )}
 
-              <div className="rounded-2xl surface-card p-5 space-y-3.5">
+              <div className="rounded-[22px] glass-panel p-5 space-y-3.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h2 className="text-xs font-semibold flex items-center gap-1.5">
@@ -168,7 +177,7 @@ export function SettingsView() {
                 )}
 
                 {credentialStatus.hasApiKey && (
-                  <div className="flex items-center justify-between rounded-xl border border-border bg-surface-elevated/65 px-3 py-2">
+                  <div className="flex items-center justify-between rounded-2xl glass-card px-3.5 py-2.5">
                     <span className="font-mono text-xs text-foreground">
                       {credentialStatus.maskedHint}
                     </span>
@@ -251,7 +260,7 @@ export function SettingsView() {
                 )}
               </div>
 
-              <div className="rounded-2xl surface-card p-5 space-y-4">
+              <div className="rounded-[22px] glass-panel p-5 space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label>Transcription language</Label>
@@ -301,7 +310,7 @@ export function SettingsView() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-warning/25 bg-warning/8 p-5 flex items-center justify-between gap-4">
+              <div className="rounded-[22px] border border-warning/30 bg-warning/10 p-5 flex items-center justify-between gap-4 shadow-[var(--shadow-card)]">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
                     <Label className="text-foreground">Mock transcription mode</Label>
@@ -329,7 +338,7 @@ export function SettingsView() {
                 </div>
               )}
 
-              <div className="rounded-2xl surface-card p-5 space-y-3.5">
+              <div className="rounded-[22px] glass-panel p-5 space-y-3.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h2 className="text-xs font-semibold flex items-center gap-1.5">
@@ -367,7 +376,7 @@ export function SettingsView() {
                 )}
 
                 {openAiCredentialStatus.hasApiKey && (
-                  <div className="flex items-center justify-between rounded-xl border border-border bg-surface-elevated/65 px-3 py-2">
+                  <div className="flex items-center justify-between rounded-2xl glass-card px-3.5 py-2.5">
                     <span className="font-mono text-xs text-foreground">
                       {openAiCredentialStatus.maskedHint}
                     </span>
@@ -468,7 +477,7 @@ export function SettingsView() {
                 )}
               </div>
 
-              <div className="rounded-2xl surface-card p-5 space-y-4">
+              <div className="rounded-[22px] glass-panel p-5 space-y-4">
                 <div className="space-y-1.5">
                   <Label>OpenAI Model</Label>
                   <Select
@@ -537,10 +546,10 @@ export function SettingsView() {
                           key={presetId}
                           type="button"
                           onClick={() => void updateSettings({ defaultAnswerLength: presetId })}
-                          className={`rounded-xl border px-3.5 py-2.5 text-left transition-all cursor-pointer ${
+                          className={`rounded-2xl border px-3.5 py-3 text-left transition-all cursor-pointer ${
                             active
                               ? 'border-accent/45 bg-accent-muted text-foreground shadow-[var(--shadow-control)]'
-                              : 'border-border bg-surface-elevated/60 text-muted-foreground hover:border-border-strong hover:text-foreground'
+                              : 'glass-card text-muted-foreground hover:border-border-strong hover:text-foreground'
                           }`}
                         >
                           <p className="text-xs font-medium">{preset.label}</p>
@@ -552,7 +561,7 @@ export function SettingsView() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-warning/25 bg-warning/8 p-5 flex items-center justify-between gap-4">
+              <div className="rounded-[22px] border border-warning/30 bg-warning/10 p-5 flex items-center justify-between gap-4 shadow-[var(--shadow-card)]">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
                     <Label className="text-foreground">Mock AI mode</Label>
@@ -577,7 +586,7 @@ export function SettingsView() {
 
             {/* Sessions & Storage */}
             <TabsContent value="storage" className="space-y-4">
-              <div className="rounded-2xl surface-card p-5 flex items-center justify-between gap-4">
+              <div className="rounded-[22px] glass-panel p-5 flex items-center justify-between gap-4">
                 <div className="space-y-0.5">
                   <Label>Retain finalized transcripts</Label>
                   <p className="text-[11px] text-muted-foreground">
@@ -593,7 +602,7 @@ export function SettingsView() {
                 />
               </div>
 
-              <div className="rounded-2xl surface-card p-5 space-y-2">
+              <div className="rounded-[22px] glass-panel p-5 space-y-2">
                 <Label htmlFor="session-name-template">Default session naming template</Label>
                 <div className="flex items-center gap-2">
                   <Input
@@ -619,7 +628,7 @@ export function SettingsView() {
                 </p>
               </div>
 
-              <div className="rounded-2xl surface-card p-5 space-y-1.5">
+              <div className="rounded-[22px] glass-panel p-5 space-y-1.5">
                 <div className="flex items-center gap-1.5 text-xs font-medium">
                   <Database className="h-3.5 w-3.5 text-muted-foreground" />
                   Local SQLite Database
@@ -635,28 +644,33 @@ export function SettingsView() {
 
             {/* Appearance */}
             <TabsContent value="appearance" className="space-y-4">
-              <div className="rounded-2xl surface-card p-5 space-y-3">
+              <div className="rounded-[22px] glass-panel p-5 space-y-3.5">
                 <div>
                   <Label>Theme</Label>
-                  <p className="text-[11px] text-muted-foreground">
-                    Dark charcoal theme is enabled by default.
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    Switch between warm pearl light glass, smoked graphite dark glass, or your OS preference.
                   </p>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {(['dark', 'light', 'system'] as AppearanceMode[]).map((mode) => {
+                <div className="grid grid-cols-3 gap-2.5">
+                  {([
+                    { mode: 'light' as AppearanceMode, label: 'Light', icon: Sun },
+                    { mode: 'dark' as AppearanceMode, label: 'Dark', icon: Moon },
+                    { mode: 'system' as AppearanceMode, label: 'System', icon: Monitor }
+                  ]).map(({ mode, label, icon: ModeIcon }) => {
                     const active = settings.appearance === mode
                     return (
                       <button
                         key={mode}
                         type="button"
                         onClick={() => void updateSettings({ appearance: mode })}
-                        className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium capitalize transition-all cursor-pointer ${
+                        className={`flex flex-col items-center justify-center gap-2 rounded-2xl border px-3.5 py-4 text-xs font-medium transition-all cursor-pointer ${
                           active
                             ? 'border-accent/45 bg-accent-muted text-foreground shadow-[var(--shadow-control)]'
-                            : 'border-border bg-surface-elevated/60 text-muted-foreground hover:border-border-strong hover:text-foreground'
+                            : 'glass-card text-muted-foreground hover:border-border-strong hover:text-foreground'
                         }`}
                       >
-                        {mode}
+                        <ModeIcon className={`h-4 w-4 ${active ? 'text-accent' : ''}`} />
+                        <span>{label}</span>
                       </button>
                     )
                   })}

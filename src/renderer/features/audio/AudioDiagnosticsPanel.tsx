@@ -159,7 +159,7 @@ export function AudioDiagnosticsPanel() {
   return (
     <div className="space-y-4">
       {/* Device Selection */}
-      <div className="rounded-2xl surface-card p-5 space-y-4">
+      <div className="rounded-[22px] glass-panel p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-xs font-semibold">Audio Devices</h2>
@@ -247,7 +247,7 @@ export function AudioDiagnosticsPanel() {
           </div>
         </div>
 
-        <div className="flex items-start gap-2 rounded-xl border border-border bg-surface-elevated/65 px-3 py-2.5 text-[11px] text-muted-foreground">
+        <div className="flex items-start gap-2 rounded-2xl glass-card px-3.5 py-2.5 text-[11px] text-muted-foreground">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
           <span>
             Electron uses a display source solely to initiate Windows loopback audio capture.
@@ -258,7 +258,7 @@ export function AudioDiagnosticsPanel() {
       </div>
 
       {/* Offline Audio Diagnostics */}
-      <div className="rounded-2xl surface-card p-5 space-y-4">
+      <div className="rounded-[22px] glass-panel p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xs font-semibold flex items-center gap-1.5">
@@ -335,7 +335,7 @@ export function AudioDiagnosticsPanel() {
             return (
               <div
                 key={snapshot.source}
-                className="rounded-xl border border-border bg-surface-elevated/65 p-3.5 space-y-2.5"
+                className="rounded-2xl glass-card p-4 space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-xs font-medium">
