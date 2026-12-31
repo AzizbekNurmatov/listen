@@ -126,18 +126,20 @@ export function LiveTranscriptPanel({ sessionStatus }: { sessionStatus: SessionS
     sessionStatus === 'idle' || sessionStatus === 'completed' || sessionStatus === 'error'
 
   return (
-    <section className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-transparent px-5 text-[11px] text-muted-foreground">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="font-medium text-foreground/90">Live Transcript</span>
-          <span className="font-mono tabular-nums text-[10px]">
+    <section className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[24px] glass-panel">
+      <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-5 text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="text-[13px] font-semibold tracking-tight text-foreground">
+            Live Transcript
+          </span>
+          <span className="glass-pill rounded-full px-2 py-0.5 font-mono tabular-nums text-[10px] text-muted-foreground">
             {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
           </span>
           {selectedTranscriptEntryId && (
             <button
               type="button"
               onClick={() => selectTranscriptEntry(null)}
-              className="text-[10px] text-accent hover:underline cursor-pointer"
+              className="rounded-full bg-accent-muted px-2.5 py-0.5 text-[10.5px] font-medium text-accent transition-opacity hover:opacity-80 cursor-pointer"
             >
               Clear selection
             </button>
@@ -146,13 +148,13 @@ export function LiveTranscriptPanel({ sessionStatus }: { sessionStatus: SessionS
 
         {isSessionOpen && fixtures.length > 0 && (
           <div className="flex items-center gap-1.5">
-            <FlaskConical className="h-3 w-3 text-warning shrink-0" />
+            <FlaskConical className="h-3.5 w-3.5 text-warning shrink-0" />
             <Select
               value=""
               disabled={injecting}
               onValueChange={(value) => void handleInjectFixture(value)}
             >
-              <SelectTrigger className="h-6 w-[148px] text-[10px] px-2">
+              <SelectTrigger className="h-7.5 w-[164px] rounded-full text-[11px] px-3">
                 <SelectValue placeholder={injecting ? 'Injecting…' : 'Inject test fixture'} />
               </SelectTrigger>
               <SelectContent>
@@ -174,10 +176,10 @@ export function LiveTranscriptPanel({ sessionStatus }: { sessionStatus: SessionS
       >
         {totalItems === 0 ? (
           <div className="mx-auto flex max-w-sm flex-1 flex-col items-center justify-center text-center">
-            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]">
-              <Radio className="h-4 w-4 text-muted-foreground" />
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl glass-card ring-4 ring-interviewer/10">
+              <Radio className="h-6 w-6 text-interviewer" />
             </div>
-            <p className="text-xs font-medium text-foreground">
+            <p className="text-sm font-semibold tracking-tight text-foreground">
               {isBusy
                 ? 'Initializing transcription streams…'
                 : isActive
@@ -186,7 +188,7 @@ export function LiveTranscriptPanel({ sessionStatus }: { sessionStatus: SessionS
                     ? 'Session paused'
                     : 'No transcript yet'}
             </p>
-            <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
               {isIdleOrEnded
                 ? 'Start a session (live audio, mock audio, or manual text-only) to transcribe or test interview questions here.'
                 : 'Click any transcript row to select it as the question target, or inject a test fixture above.'}
@@ -195,14 +197,14 @@ export function LiveTranscriptPanel({ sessionStatus }: { sessionStatus: SessionS
               <button
                 type="button"
                 onClick={() => openSettingsTab('transcription')}
-                className="mt-3 text-[11px] text-accent hover:underline cursor-pointer"
+                className="mt-4 glass-pill rounded-full px-4 py-1.5 text-[11.5px] font-medium text-accent transition-colors hover:bg-surface-hover cursor-pointer"
               >
                 Add a Deepgram API key or enable Mock Mode →
               </button>
             )}
           </div>
         ) : (
-          <div className="mx-auto w-full max-w-3xl space-y-2.5 pb-4">
+          <div className="mx-auto w-full max-w-3xl space-y-3 pb-4">
             {entries.map((entry) => (
               <TranscriptRow
                 key={entry.id}
@@ -223,7 +225,7 @@ export function LiveTranscriptPanel({ sessionStatus }: { sessionStatus: SessionS
         <button
           type="button"
           onClick={() => scrollToBottom('smooth')}
-          className="absolute bottom-4 right-5 inline-flex items-center gap-1.5 rounded-full border border-border-strong surface-glass px-3.5 py-1.5 text-[11px] font-medium text-foreground shadow-[var(--shadow-elevated)] transition-colors hover:bg-surface-hover cursor-pointer"
+          className="absolute bottom-4 right-5 inline-flex items-center gap-1.5 rounded-full glass-elevated px-4 py-2 text-xs font-medium text-foreground transition-transform hover:scale-[1.02] cursor-pointer"
         >
           <ArrowDown className="h-3 w-3 text-accent" />
           Jump to latest

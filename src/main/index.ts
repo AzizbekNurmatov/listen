@@ -1,7 +1,8 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, safeStorage } from 'electron'
+import { app, BrowserWindow, nativeTheme, safeStorage } from 'electron'
 import { APP_ID, APP_NAME, WINDOW_DEFAULTS } from '@shared/constants/app'
 import { IPC_CHANNELS } from '@shared/constants/ipc'
+import type { AppearanceMode } from '@shared/types/settings'
 import { registerIpcHandlers } from './ipc/registerIpcHandlers'
 import { AnswerGenerationService } from './services/ai/answerGenerationService'
 import { SystemAudioService } from './services/audio/systemAudioService'
@@ -27,8 +28,26 @@ function sendToRenderer(channel: string, payload: unknown): void {
   }
 }
 
-function createWindow(): BrowserWindow {
+function resolveIsDark(appearance: AppearanceMode): boolean {
+  return appearance === 'dark' || (appearance === 'system' && nativeTheme.shouldUseDarkColors)
+}
+
+function syncWindowThemeOverlay(win: BrowserWindow | null, appearance: AppearanceMode): void {
+  if (process.platform !== 'win32' || !win || win.isDestroyed()) return
+  const isDark = resolveIsDark(appearance)
+  if (typeof win.setTitleBarOverlay === 'function') {
+    win.setTitleBarOverlay({
+      color: '#00000000',
+      symbolColor: isDark ? '#cbd5e1' : '#27272a',
+      height: 44
+    })
+  }
+  win.setBackgroundColor(isDark ? '#0c0e13' : '#f4f2ec')
+}
+
+function createWindow(initialAppearance: AppearanceMode): BrowserWindow {
   const isWindows = process.platform === 'win32'
+  const isDark = resolveIsDark(initialAppearance)
 
   const win = new BrowserWindow({
     width: WINDOW_DEFAULTS.width,
@@ -37,13 +56,13 @@ function createWindow(): BrowserWindow {
     minHeight: WINDOW_DEFAULTS.minHeight,
     title: APP_NAME,
     show: false,
-    backgroundColor: WINDOW_DEFAULTS.backgroundColor,
+    backgroundColor: isDark ? '#0c0e13' : '#f4f2ec',
     titleBarStyle: isWindows ? 'hidden' : 'default',
     titleBarOverlay: isWindows
       ? {
-          color: '#111215',
-          symbolColor: '#8A8F98',
-          height: 38
+          color: '#00000000',
+          symbolColor: isDark ? '#cbd5e1' : '#27272a',
+          height: 44
         }
       : undefined,
     webPreferences: {
@@ -139,6 +158,7 @@ app.whenReady().then(() => {
     contextService,
     answerGenerationService,
     sqliteAvailable,
+    onAppearanceChanged: (appearance) => syncWindowThemeOverlay(mainWindow, appearance),
     onSystemSourceChanged: (sourceId) => systemAudioService.selectSource(sourceId),
     onAudioChunk: (sessionId, source, pcm) =>
       transcriptionManager.handleAudioChunk(sessionId, source, pcm),
@@ -151,11 +171,21 @@ app.whenReady().then(() => {
       transcriptionManager.injectFixture(sessionId, fixtureId)
   })
 
-  mainWindow = createWindow()
+  const initialAppearance = settingsService.getSettings().appearance
+  mainWindow = createWindow(initialAppearance)
+
+  nativeTheme.on('updated', () => {
+    syncWindowThemeOverlay(mainWindow, settingsService.getSettings().appearance)
+  })
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      mainWindow = createWindow()
+      const initialAppearance = settingsService.getSettings().appearance
+  mainWindow = createWindow(initialAppearance)
+
+  nativeTheme.on('updated', () => {
+    syncWindowThemeOverlay(mainWindow, settingsService.getSettings().appearance)
+  })
     }
   })
 })

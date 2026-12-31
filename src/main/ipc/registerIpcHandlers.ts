@@ -25,7 +25,7 @@ import type {
   ParseDocumentBufferResponse,
   PickAndParseDocumentResponse
 } from '@shared/types/context'
-import type { AppRuntimeInfo, ConnectionTestResult } from '@shared/types/settings'
+import type { AppRuntimeInfo, AppearanceMode, ConnectionTestResult } from '@shared/types/settings'
 import type {
   AudioSource,
   SourceTranscriptionStatus,
@@ -54,6 +54,7 @@ export interface IpcDependencies {
   contextService: ContextService
   answerGenerationService: AnswerGenerationService
   sqliteAvailable: boolean
+  onAppearanceChanged?: (appearance: AppearanceMode) => void
   onSystemSourceChanged?: (sourceId: string | null) => void
   onAudioChunk?: (sessionId: string, source: AudioSource, pcm: Uint8Array | ArrayBuffer) => void
   onAudioSourceError?: (
@@ -93,6 +94,9 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     const updated = settingsService.updateSettings(parsed)
     if (parsed.selectedSystemSourceId !== undefined) {
       deps.onSystemSourceChanged?.(updated.selectedSystemSourceId)
+    }
+    if (parsed.appearance !== undefined) {
+      deps.onAppearanceChanged?.(updated.appearance)
     }
     const win = deps.getMainWindow()
     if (win && !win.isDestroyed()) {

@@ -207,9 +207,9 @@ export function LiveSessionView() {
   const combinedError = actionError ?? activeSession.errorMessage
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Session Header */}
-      <div className="flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-border surface-glass px-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
+      {/* Floating Session Command Bar */}
+      <div className="flex shrink-0 items-center justify-between gap-3 rounded-[20px] glass-panel px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
           {editingTitle ? (
             <Input
@@ -221,7 +221,7 @@ export function LiveSessionView() {
                 if (e.key === 'Enter') void commitTitle()
                 if (e.key === 'Escape') setEditingTitle(false)
               }}
-              className="h-7 w-64 text-xs"
+              className="h-7.5 w-64 text-xs"
             />
           ) : (
             <button
@@ -231,7 +231,7 @@ export function LiveSessionView() {
               className="group flex min-w-0 items-center gap-1.5 text-left disabled:cursor-default cursor-pointer"
               title={activeSession.sessionId ? 'Rename session' : undefined}
             >
-              <h1 className="truncate text-[13px] font-semibold tracking-tight text-foreground">
+              <h1 className="truncate text-[14px] font-semibold tracking-tight text-foreground">
                 {activeSession.sessionId ? activeSession.title : 'Ready to start a session'}
               </h1>
               {activeSession.sessionId && (
@@ -248,7 +248,7 @@ export function LiveSessionView() {
             <Badge variant="accent">Manual</Badge>
           )}
 
-          <span className="font-mono text-xs tabular-nums text-muted-foreground">
+          <span className="glass-pill rounded-full px-2.5 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
             {formatDurationMs(displayElapsedMs)}
           </span>
         </div>
@@ -315,29 +315,25 @@ export function LiveSessionView() {
         </div>
       </div>
 
-      {/* Collapsible Source Status Bar */}
+      {/* Collapsible Floating Telemetry Pill Strip */}
       {sessionInfoExpanded && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 bg-transparent px-5 py-2.5 text-[11px]">
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="flex items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="glass-pill inline-flex items-center gap-2 rounded-full px-3 py-1.5">
               <Mic className="h-3.5 w-3.5 text-accent" />
               <span className="text-muted-foreground">Mic:</span>
               <span className="font-medium capitalize text-foreground">{micStatus.status}</span>
               <MiniLevelBar level={micStatus.levelRms} active={micStatus.status === 'active'} />
             </div>
 
-            <div className="h-3.5 w-px bg-border" />
-
-            <div className="flex items-center gap-2">
+            <div className="glass-pill inline-flex items-center gap-2 rounded-full px-3 py-1.5">
               <MonitorSpeaker className="h-3.5 w-3.5 text-interviewer" />
               <span className="text-muted-foreground">System:</span>
               <span className="font-medium capitalize text-foreground">{sysStatus.status}</span>
               <MiniLevelBar level={sysStatus.levelRms} active={sysStatus.status === 'active'} />
             </div>
 
-            <div className="h-3.5 w-px bg-border" />
-
-            <div className="flex items-center gap-1.5">
+            <div className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5">
               <Wifi className="h-3.5 w-3.5 text-muted-foreground" />
               <span className="text-muted-foreground">Deepgram:</span>
               <span
@@ -351,14 +347,12 @@ export function LiveSessionView() {
               <span className="font-medium text-foreground">{deepgramLabel}</span>
             </div>
 
-            <div className="h-3.5 w-px bg-border" />
-
             <button
               type="button"
               onClick={() => openSettingsTab('ai')}
-              className="flex items-center gap-1.5 hover:opacity-80 cursor-pointer"
+              className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-colors hover:bg-surface-hover cursor-pointer"
             >
-              <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
+              <Sparkles className="h-3.5 w-3.5 text-accent" />
               <span className="text-muted-foreground">AI:</span>
               <span
                 className={cn(
@@ -377,9 +371,9 @@ export function LiveSessionView() {
           <button
             type="button"
             onClick={() => openSettingsTab('audio')}
-            className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground cursor-pointer"
           >
-            <Activity className="h-3 w-3" />
+            <Activity className="h-3 w-3 text-interviewer" />
             Audio Diagnostics
           </button>
         </div>
@@ -387,7 +381,7 @@ export function LiveSessionView() {
 
       {/* Error Banner */}
       {combinedError && (
-        <div className="flex items-center gap-2 border-b border-danger/30 bg-danger-muted px-4 py-2 text-xs text-danger">
+        <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-danger/30 bg-danger-muted px-4 py-2.5 text-xs text-danger shadow-[var(--shadow-card)]">
           <AlertCircle className="h-3.5 w-3.5 shrink-0" />
           <span className="flex-1">{combinedError}</span>
         </div>
@@ -395,7 +389,7 @@ export function LiveSessionView() {
 
       {/* Degraded / Reconnecting / Silence Warnings */}
       {sourceWarnings.length > 0 && (
-        <div className="flex flex-col gap-1 border-b border-warning/30 bg-warning/10 px-4 py-1.5 text-[11px] text-warning">
+        <div className="flex shrink-0 flex-col gap-1 rounded-2xl border border-warning/30 bg-warning/10 px-4 py-2 text-[11px] text-warning shadow-[var(--shadow-card)]">
           {sourceWarnings.map((warning) => (
             <div key={warning} className="flex items-center gap-2">
               <AlertTriangle className="h-3 w-3 shrink-0" />
@@ -405,8 +399,8 @@ export function LiveSessionView() {
         </div>
       )}
 
-      {/* Workspace Split: Transcript + AI Assistant Panel */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      {/* Floating Workspace Split: Transcript + AI Assistant Panel */}
+      <div className="flex min-h-0 flex-1 gap-3.5 overflow-hidden">
         <LiveTranscriptPanel sessionStatus={activeSession.status} />
 
         {assistantPanelOpen && <AssistantPanel />}

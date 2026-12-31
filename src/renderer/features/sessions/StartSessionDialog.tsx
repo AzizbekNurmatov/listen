@@ -133,7 +133,7 @@ export function StartSessionDialog({ open, onOpenChange }: StartSessionDialogPro
 
         <div className="mt-3 space-y-4">
           {/* Readiness Status Strip */}
-          <div className="rounded-xl border border-border bg-surface-elevated/55 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="rounded-2xl glass-card px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <div className="flex flex-wrap items-center gap-3">
               <span className="flex items-center gap-1">
                 <FileText className="h-3 w-3 text-muted-foreground" />
@@ -198,7 +198,7 @@ export function StartSessionDialog({ open, onOpenChange }: StartSessionDialogPro
           </div>
 
           {/* Optional Session Context Prep */}
-          <div className="rounded-xl border border-border bg-surface-elevated/55 p-3.5 space-y-2.5">
+          <div className="rounded-2xl glass-card p-4 space-y-2.5">
             <div className="flex items-center justify-between">
               <Label className="text-xs">Session context (optional)</Label>
               <button
@@ -285,7 +285,7 @@ export function StartSessionDialog({ open, onOpenChange }: StartSessionDialogPro
             </div>
 
             {!manualOnly && (
-              <div className="rounded-xl border border-border bg-surface-elevated/55 divide-y divide-border/70">
+              <div className="rounded-2xl glass-card divide-y divide-border/60">
                 <div className="flex items-center justify-between px-3 py-2">
                   <div className="flex items-center gap-2.5">
                     <Mic className="h-3.5 w-3.5 text-accent" />
@@ -314,12 +314,12 @@ export function StartSessionDialog({ open, onOpenChange }: StartSessionDialogPro
           </div>
 
           {manualOnly ? (
-            <div className="rounded-xl border border-border bg-surface-elevated/55 px-3.5 py-2.5 text-[11px] text-muted-foreground">
+            <div className="rounded-2xl glass-card px-4 py-3 text-[11px] text-muted-foreground">
               Starts an isolated interview session without audio capture or Deepgram. You can enter
               questions manually or inject prerecorded transcript fixtures to test AI generation.
             </div>
           ) : (
-            <div className="rounded-xl border border-border bg-surface-elevated/55 px-3.5 py-2.5 text-[11px] text-muted-foreground space-y-1">
+            <div className="rounded-2xl glass-card px-4 py-3 text-[11px] text-muted-foreground space-y-1">
               {isMockAudio ? (
                 <p className="text-warning font-medium">
                   Mock transcription mode is enabled. No audio will be sent to Deepgram.
@@ -364,7 +364,7 @@ export function StartSessionDialog({ open, onOpenChange }: StartSessionDialogPro
           )}
 
           {!manualOnly && (
-            <label className="flex items-start gap-2.5 rounded-xl border border-border bg-surface-elevated/55 px-3.5 py-2.5 cursor-pointer select-none transition-colors hover:border-border-strong">
+            <label className="flex items-start gap-2.5 rounded-2xl glass-card px-4 py-3 cursor-pointer select-none transition-colors hover:border-border-strong">
               <input
                 type="checkbox"
                 checked={consentConfirmed}

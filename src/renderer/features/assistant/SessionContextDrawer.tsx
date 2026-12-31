@@ -140,11 +140,13 @@ export function SessionContextDrawer() {
   }
 
   return (
-    <div className="fixed inset-y-[40px] right-0 z-40 flex w-full max-w-[420px] flex-col border-l border-border-strong surface-glass shadow-[var(--shadow-elevated)]">
-      <div className="flex h-[52px] shrink-0 items-center justify-between border-b border-border/70 px-5">
-        <div className="flex items-center gap-2">
-          <Layers className="h-3.5 w-3.5 text-accent" />
-          <h2 className="text-xs font-semibold">Interview Context</h2>
+    <div className="fixed top-[52px] right-3.5 bottom-3.5 z-40 flex w-full max-w-[420px] flex-col overflow-hidden rounded-[24px] glass-elevated">
+      <div className="flex h-13 shrink-0 items-center justify-between border-b border-border/60 px-5">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-6.5 w-6.5 items-center justify-center rounded-xl bg-accent/14 text-accent">
+            <Layers className="h-3.5 w-3.5" />
+          </span>
+          <h2 className="text-[13px] font-semibold tracking-tight">Interview Context</h2>
         </div>
         <Button size="icon" variant="ghost" onClick={() => setContextDrawerOpen(false)}>
           <X className="h-3.5 w-3.5" />
@@ -173,7 +175,7 @@ export function SessionContextDrawer() {
               </div>
             ) : (
               <>
-                <div className="rounded-xl border border-border bg-surface/80 p-3 shadow-[var(--shadow-control)] space-y-2">
+                <div className="rounded-2xl glass-card p-3.5 space-y-2.5">
                   <p className="text-[11px] font-medium text-foreground">Add live context</p>
                   <Select
                     value={liveKind}
@@ -227,7 +229,7 @@ export function SessionContextDrawer() {
                       return (
                         <div
                           key={item.id}
-                          className="rounded-xl border border-border bg-surface/80 p-3 shadow-[var(--shadow-control)] space-y-1.5"
+                          className="rounded-2xl glass-card p-3 space-y-1.5"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex min-w-0 items-center gap-1.5">
@@ -479,7 +481,7 @@ export function SessionContextDrawer() {
                   {sessionDocs.map((doc) => (
                     <div
                       key={doc.id}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface/80 px-3 py-2 shadow-[var(--shadow-control)]"
+                      className="flex items-center justify-between gap-2 rounded-2xl glass-card px-3 py-2"
                     >
                       <div className="flex min-w-0 items-center gap-1.5">
                         <FileText className="h-3.5 w-3.5 shrink-0 text-accent" />
@@ -518,7 +520,7 @@ export function SessionContextDrawer() {
                 {persistentItems.map((item) => (
                   <div
                     key={item.id}
-                    className="rounded-xl border border-border bg-surface/80 p-3 shadow-[var(--shadow-control)] flex items-center justify-between gap-2"
+                    className="rounded-2xl glass-card p-3 flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-xs font-medium text-foreground">{item.title}</p>

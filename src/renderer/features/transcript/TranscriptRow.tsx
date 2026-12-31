@@ -52,7 +52,7 @@ export function TranscriptRow({
         }
       }}
       className={cn(
-        'group rounded-2xl border border-l-[3px] px-4 py-3.5 transition-all shadow-[var(--shadow-card)]',
+        'group rounded-[18px] border border-l-[3.5px] px-4 py-3.5 transition-all duration-150',
         onSelect && 'cursor-pointer',
         selected
           ? isSelf
@@ -64,9 +64,9 @@ export function TranscriptRow({
         entry.isUtteranceEnd && 'mb-3'
       )}
     >
-      <div className="mb-1.5 flex items-center gap-2">
+      <div className="mb-2 flex items-center gap-2">
         <SpeakerBadge speaker={entry.speaker} isSelf={isSelf} />
-        <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+        <span className="rounded-full bg-muted/65 px-2 py-0.5 font-mono text-[10px] tabular-nums text-muted-foreground">
           {formatDurationMs(entry.startTimeMs)}
         </span>
         {selected && (
@@ -84,7 +84,7 @@ export function TranscriptRow({
                 onGenerateForEntry(entry.id)
               }}
               className={cn(
-                'inline-flex items-center gap-1 rounded-lg border border-border bg-surface/90 px-2 py-0.5 text-[10px] font-medium text-muted-foreground shadow-[var(--shadow-control)] transition-opacity hover:border-accent/50 hover:text-foreground cursor-pointer',
+                'inline-flex items-center gap-1 rounded-full glass-pill px-2.5 py-0.5 text-[10.5px] font-medium text-muted-foreground transition-all hover:border-accent/50 hover:text-foreground cursor-pointer',
                 selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
               )}
               title="Generate answer using this transcript segment"
@@ -104,7 +104,7 @@ export function TranscriptRow({
           )}
         </div>
       </div>
-      <p className="text-[13px] leading-relaxed text-foreground whitespace-pre-wrap break-words">
+      <p className="text-[13.5px] leading-[1.62] text-foreground whitespace-pre-wrap break-words">
         {entry.text}
       </p>
     </article>
@@ -117,15 +117,15 @@ export function InterimTranscriptRow({ entry }: { entry: InterimTranscriptEntry 
   return (
     <article
       className={cn(
-        'rounded-2xl border border-dashed border-l-[3px] [border-left-style:solid] px-4 py-3.5',
+        'rounded-[18px] border border-dashed border-l-[3.5px] [border-left-style:solid] px-4 py-3.5',
         isSelf
           ? 'border-accent/35 border-l-accent/80 transcript-card-self-interim'
           : 'border-interviewer/35 border-l-interviewer/80 transcript-card-interviewer-interim'
       )}
     >
-      <div className="mb-1.5 flex items-center gap-2">
+      <div className="mb-2 flex items-center gap-2">
         <SpeakerBadge speaker={entry.speaker} isSelf={isSelf} />
-        <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+        <span className="rounded-full bg-muted/65 px-2 py-0.5 font-mono text-[10px] tabular-nums text-muted-foreground">
           {formatDurationMs(entry.startTimeMs)}
         </span>
         <span
