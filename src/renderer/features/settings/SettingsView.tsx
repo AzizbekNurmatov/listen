@@ -310,7 +310,7 @@ export function SettingsView() {
                 </div>
               </div>
 
-              <div className="rounded-[22px] border border-warning/30 bg-warning/10 p-5 flex items-center justify-between gap-4 shadow-[var(--shadow-card)]">
+              <div className="rounded-[22px] glass-panel border-warning/35 bg-[linear-gradient(135deg,rgba(245,158,11,0.10)_0%,var(--glass-panel-bg)_75%)] p-5 flex items-center justify-between gap-4">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
                     <Label className="text-foreground">Mock transcription mode</Label>
@@ -561,7 +561,7 @@ export function SettingsView() {
                 </div>
               </div>
 
-              <div className="rounded-[22px] border border-warning/30 bg-warning/10 p-5 flex items-center justify-between gap-4 shadow-[var(--shadow-card)]">
+              <div className="rounded-[22px] glass-panel border-warning/35 bg-[linear-gradient(135deg,rgba(245,158,11,0.10)_0%,var(--glass-panel-bg)_75%)] p-5 flex items-center justify-between gap-4">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
                     <Label className="text-foreground">Mock AI mode</Label>
