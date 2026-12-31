@@ -14,7 +14,7 @@ export function SelectTrigger({
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        'flex h-8 w-full items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 text-xs text-foreground shadow-[var(--shadow-control)] transition-all hover:border-border-strong focus:border-accent/80 focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:truncate',
+        'flex h-9 w-full items-center justify-between gap-2 rounded-xl border border-border bg-[var(--input-bg)] px-3.5 text-xs text-foreground shadow-[var(--shadow-control)] transition-all hover:border-border-strong focus:border-accent/70 focus:outline-none focus:ring-[3px] focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:truncate',
         className
       )}
       {...props}
@@ -38,7 +38,7 @@ export function SelectContent({
       <SelectPrimitive.Content
         position={position}
         className={cn(
-          'relative z-50 max-h-64 min-w-[8rem] overflow-hidden rounded-2xl border border-border-strong surface-glass text-foreground shadow-[var(--shadow-elevated)]',
+          'relative z-50 max-h-64 min-w-[8rem] overflow-hidden rounded-2xl glass-elevated text-foreground',
           position === 'popper' && 'w-[var(--radix-select-trigger-width)] mt-1',
           className
         )}
@@ -58,7 +58,7 @@ export function SelectItem({
   return (
     <SelectPrimitive.Item
       className={cn(
-        'relative flex w-full cursor-pointer select-none items-center rounded-lg px-2.5 py-1.5 pr-7 text-xs outline-none focus:bg-surface-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+        'relative flex w-full cursor-pointer select-none items-center rounded-xl px-3 py-2 pr-8 text-xs outline-none transition-colors focus:bg-surface-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className
       )}
       {...props}

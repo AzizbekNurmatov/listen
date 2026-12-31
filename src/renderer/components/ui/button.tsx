@@ -4,25 +4,26 @@ import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl text-xs font-medium transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none',
+  'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-xs font-medium transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent/25 disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none',
   {
     variants: {
       variant: {
         default:
-          'bg-accent [background-image:var(--btn-primary-bg)] text-accent-foreground shadow-[var(--shadow-btn-primary)] hover:bg-accent-hover hover:brightness-[1.03]',
+          'bg-accent [background-image:var(--btn-primary-bg)] text-accent-foreground shadow-[var(--shadow-btn-primary)] hover:brightness-[1.06]',
         secondary:
-          'border border-border bg-surface text-foreground shadow-[var(--shadow-control)] hover:bg-surface-hover hover:border-border-strong',
-        outline: 'border border-border bg-transparent text-foreground hover:bg-surface-hover/80',
+          'glass-pill text-foreground hover:bg-surface-hover hover:border-border-strong',
+        outline:
+          'border border-border-strong bg-transparent text-foreground hover:bg-surface-hover/80',
         ghost:
-          'bg-transparent text-muted-foreground hover:bg-surface-hover/80 hover:text-foreground',
-        danger: 'bg-danger-muted text-danger border border-danger/20 hover:bg-danger/15',
-        dangerSolid: 'bg-danger text-white shadow-[var(--shadow-control)] hover:opacity-90'
+          'bg-transparent text-muted-foreground hover:bg-surface-hover/75 hover:text-foreground',
+        danger: 'bg-danger-muted text-danger border border-danger/25 hover:bg-danger/20',
+        dangerSolid: 'bg-danger text-white shadow-[var(--shadow-control)] hover:brightness-105'
       },
       size: {
-        default: 'h-8 px-3.5',
-        sm: 'h-7 rounded-lg px-2.5 text-[11px]',
-        lg: 'h-9 px-4 text-xs',
-        icon: 'h-7 w-7 rounded-lg'
+        default: 'h-8.5 px-4',
+        sm: 'h-7.5 px-3 text-[11.5px]',
+        lg: 'h-9.5 px-5 text-xs',
+        icon: 'h-8 w-8'
       }
     },
     defaultVariants: {
